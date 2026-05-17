@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>WebSocket Chat Demo</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f4efe6;
+            --panel: #fffaf2;
+            --ink: #1b1d21;
+            --muted: #6a6f78;
+            --accent: #0e7c66;
+            --accent-2: #d96c3f;
+            --border: #d9cfbe;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Iosevka Aile", "IBM Plex Sans", sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at top left, rgba(217, 108, 63, 0.18), transparent 28%),
+                radial-gradient(circle at top right, rgba(14, 124, 102, 0.18), transparent 24%),
+                linear-gradient(180deg, #f7f1e8 0%, var(--bg) 100%);
+            min-height: 100vh;
+        }
+
+        main {
+            width: min(920px, calc(100% - 32px));
+            margin: 32px auto;
+            display: grid;
+            gap: 16px;
+        }
+
+        .panel {
+            background: color-mix(in srgb, var(--panel) 92%, white);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            box-shadow: 0 16px 40px rgba(27, 29, 33, 0.08);
+        }
+
+        .hero {
+            padding: 24px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-family: "IBM Plex Mono", monospace;
+            font-size: clamp(1.8rem, 3vw, 2.6rem);
+        }
+
+        p {
+            margin: 0;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .controls {
+            padding: 20px 24px;
+            display: grid;
+            gap: 12px;
+        }
+
+        .row {
+            display: grid;
+            gap: 12px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        label {
+            display: grid;
+            gap: 6px;
+            font-size: 0.92rem;
+            color: var(--muted);
+        }
+
+        input {
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            font: inherit;
+            background: #fffdf8;
+            color: var(--ink);
+        }
+
+        button {
+            border: 0;
+            border-radius: 12px;
+            padding: 12px 16px;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 120ms ease, opacity 120ms ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+        }
+
+        button.primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        button.secondary {
+            background: var(--accent-2);
+            color: white;
+        }
+
+        button.ghost {
+            background: transparent;
+            color: var(--ink);
+            border: 1px solid var(--border);
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .status {
+            font-family: "IBM Plex Mono", monospace;
+            font-size: 0.92rem;
+            color: var(--muted);
+        }
+
+        .chat {
+            padding: 0;
+            overflow: hidden;
+        }
+
+        #messages {
+            list-style: none;
+            margin: 0;
+            padding: 18px 20px;
+            min-height: 340px;
+            max-height: 50vh;
+            overflow: auto;
+            display: grid;
+            gap: 10px;
+        }
+
+        #messages li {
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(217, 207, 190, 0.8);
+            font-family: "IBM Plex Mono", monospace;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .composer {
+            border-top: 1px solid var(--border);
+            padding: 16px 20px 20px;
+            display: grid;
+            gap: 10px;
+        }
+
+        .composer-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 10px;
+        }
+
+        .hint {
+            font-size: 0.9rem;
+            color: var(--muted);
+        }
+
+        @media (max-width: 720px) {
+            .row,
+            .composer-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <section class="panel hero">
+        <h1>WebSocket Chat Demo</h1>
+        <p>Use this page instead of a browser console on an unrelated HTTPS site. It connects to the local chat endpoint with no CSP conflict.</p>
+    </section>
+
+    <section class="panel controls">
+        <div class="row">
+            <label>
+                Server URL
+                <input id="ws-url" value="" />
+            </label>
+            <label>
+                Username
+                <input id="username" value="alice" />
+            </label>
+            <label>
+                Quick command
+                <input id="quick-command" value="/users" />
+            </label>
+        </div>
+
+        <div class="actions">
+            <button id="connect" class="primary" type="button">Connect + Login</button>
+            <button id="send-quick" class="secondary" type="button">Send Quick Command</button>
+            <button id="disconnect" class="ghost" type="button">Disconnect</button>
+        </div>
+
+        <div id="status" class="status">Disconnected</div>
+    </section>
+
+    <section class="panel chat">
+        <ul id="messages"></ul>
+        <div class="composer">
+            <div class="composer-row">
+                <input id="message" placeholder="Type chat text or commands like /ping or /pm bob hello" />
+                <button id="send" class="primary" type="button">Send</button>
+            </div>
+            <div class="hint">Open this page in two tabs and log in as different users to test broadcast and private messages.</div>
+        </div>
+    </section>
+</main>
+
+<script>
+    const wsUrlInput = document.getElementById("ws-url");
+    const usernameInput = document.getElementById("username");
+    const quickCommandInput = document.getElementById("quick-command");
+    const statusEl = document.getElementById("status");
+    const messagesEl = document.getElementById("messages");
+    const messageInput = document.getElementById("message");
+    const connectBtn = document.getElementById("connect");
+    const sendQuickBtn = document.getElementById("send-quick");
+    const disconnectBtn = document.getElementById("disconnect");
+    const sendBtn = document.getElementById("send");
+
+    let ws;
+
+    function defaultWebSocketUrl() {
+        const scheme = window.location.protocol === "https:" ? "wss:" : "ws:";
+        return scheme + "//" + window.location.host + "/chat";
+    }
+
+    function setStatus(text) {
+        statusEl.textContent = text;
+    }
+
+    function addMessage(text) {
+        const item = document.createElement("li");
+        item.textContent = text;
+        messagesEl.appendChild(item);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function sendRaw(text) {
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+            addMessage("[local] Connect first.");
+            return;
+        }
+
+        ws.send(text);
+        addMessage("[sent] " + text);
+    }
+
+    function connect() {
+        if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+            addMessage("[local] Already connected or connecting.");
+            return;
+        }
+
+        ws = new WebSocket(wsUrlInput.value.trim());
+        setStatus("Connecting...");
+
+        ws.onopen = () => {
+            setStatus("Connected");
+            addMessage("[local] Connected to " + wsUrlInput.value.trim());
+
+            const username = usernameInput.value.trim();
+            if (username) {
+                sendRaw("/login " + username);
+            }
+        };
+
+        ws.onmessage = (event) => addMessage(event.data);
+        ws.onclose = () => setStatus("Disconnected");
+        ws.onerror = () => addMessage("[local] Connection error.");
+    }
+
+    function disconnect() {
+        if (ws) {
+            ws.close();
+        }
+    }
+
+    wsUrlInput.value = defaultWebSocketUrl();
+
+    connectBtn.addEventListener("click", connect);
+    disconnectBtn.addEventListener("click", disconnect);
+    sendQuickBtn.addEventListener("click", () => sendRaw(quickCommandInput.value.trim()));
+    sendBtn.addEventListener("click", () => {
+        const value = messageInput.value.trim();
+        if (!value) {
+            return;
+        }
+
+        sendRaw(value);
+        messageInput.value = "";
+        messageInput.focus();
+    });
+
+    messageInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            sendBtn.click();
+        }
+    });
+</script>
+</body>
+</html>

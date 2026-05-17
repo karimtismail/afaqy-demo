@@ -1,0 +1,3 @@
+/home/afaqy/dev/demo/kafka-init-demo/netty-spring-chat/chat-core/src/main/java/com/afaqy/poc/chatcore/service/ChatEngine.java
+/home/afaqy/dev/demo/kafka-init-demo/netty-spring-chat/chat-core/src/main/java/com/afaqy/poc/chatcore/session/ChatConnection.java
+/home/afaqy/dev/demo/kafka-init-demo/netty-spring-chat/chat-core/src/main/java/com/afaqy/poc/chatcore/session/InMemoryChatSessionRegistry.java

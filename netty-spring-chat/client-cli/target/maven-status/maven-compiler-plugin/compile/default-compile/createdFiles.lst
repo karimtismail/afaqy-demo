@@ -1,0 +1,4 @@
+com/afaqy/poc/client/netty/ClientMessageHandler.class
+com/afaqy/poc/client/ClientCliApplication.class
+com/afaqy/poc/client/netty/ClientChannelInitializer.class
+com/afaqy/poc/client/config/ClientOptions.class

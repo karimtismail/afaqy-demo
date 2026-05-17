@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: netty-chat-server
+  main:
+    web-application-type: none
+
+netty:
+  port: 9090
+  max-frame-length: 4096

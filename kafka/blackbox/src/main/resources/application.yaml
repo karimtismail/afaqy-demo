@@ -1,0 +1,56 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: blackbox-poc
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        linger.ms: 10
+        compression.type: lz4
+    consumer:
+      group-id: blackbox-recorder
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+      auto-offset-reset: latest
+      enable-auto-commit: false
+      properties:
+        spring.json.trusted.packages: "com.poc.blackbox.model"
+        spring.json.value.default.type: "com.poc.blackbox.model.Telemetry"
+        max.poll.records: 250
+    listener:
+      ack-mode: BATCH
+      concurrency: 2
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  mongodb:
+    host: localhost
+    port: 27017
+    database: fleet
+    username: app
+    password: app123
+    authentication-database: admin
+
+blackbox:
+  simulator:
+    enabled: true
+    vehicle-count: 8
+    tick-ms: 1000
+    center-lat: 30.0444   # Cairo, Egypt
+    center-lon: 31.2357
+    spread-km: 5          # initial random spawn radius
+    boundary-km: 8        # vehicles turn back toward center when they pass this
+  buffer:
+    window-seconds: 60
+  crash:
+    decel-g-threshold: 4.0

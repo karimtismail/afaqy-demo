@@ -1,0 +1,3 @@
+com/afaqy/poc/chatcore/session/ChatConnection.class
+com/afaqy/poc/chatcore/service/ChatEngine.class
+com/afaqy/poc/chatcore/session/InMemoryChatSessionRegistry.class

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+MAVEN_REPO_LOCAL="${REPO_ROOT}/.m2-local"
+
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/java17-env.sh"
+
+mkdir -p "${MAVEN_REPO_LOCAL}"
+
+exec "${REPO_ROOT}/server/mvnw" -Dmaven.repo.local="${MAVEN_REPO_LOCAL}" -f "${REPO_ROOT}/pom.xml" "$@"

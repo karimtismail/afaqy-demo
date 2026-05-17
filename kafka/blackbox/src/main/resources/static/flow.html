@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vehicle Black Box — Zero to Hero Guide</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --panel: #161b22;
+            --panel-2: #1c2229;
+            --panel-3: #11161d;
+            --border: #30363d;
+            --border-soft: #21262d;
+            --text: #e6edf3;
+            --muted: #7d8590;
+            --accent: #58a6ff;
+            --accent-2: #79c0ff;
+            --green: #3fb950;
+            --red: #ff7b72;
+            --orange: #ffa657;
+            --purple: #d2a8ff;
+            --yellow: #f0c674;
+        }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            font-size: 15px;
+        }
+        a { color: var(--accent); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        code {
+            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+            background: var(--panel-2);
+            border: 1px solid var(--border-soft);
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-size: 0.88em;
+            color: var(--accent-2);
+        }
+        pre {
+            background: #0b0f14;
+            border: 1px solid var(--border);
+            padding: 14px 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 12.5px;
+            line-height: 1.55;
+        }
+        pre code { background: none; border: none; padding: 0; color: var(--text); }
+
+        /* ---- Top bar ---- */
+        header.top {
+            position: sticky; top: 0; z-index: 30;
+            background: rgba(13, 17, 23, 0.92);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border);
+        }
+        .top-inner {
+            max-width: 980px; margin: 0 auto;
+            padding: 12px 24px;
+            display: flex; flex-wrap: wrap; gap: 12px;
+            align-items: center; justify-content: space-between;
+        }
+        header.top h1 { margin: 0; font-size: 16px; font-weight: 600; }
+        header.top .links { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; }
+        header.top .links a { color: var(--muted); }
+        header.top .links a:hover { color: var(--text); text-decoration: none; }
+
+        /* ---- Page ---- */
+        main { max-width: 980px; margin: 0 auto; padding: 28px 24px 80px; }
+
+        /* ---- Hero ---- */
+        .hero {
+            background: linear-gradient(135deg, rgba(31,111,235,0.12) 0%, rgba(63,185,80,0.06) 100%);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 28px 28px 24px;
+            margin-bottom: 32px;
+        }
+        .hero .kicker {
+            font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase;
+            color: var(--accent); font-weight: 700; margin-bottom: 8px;
+        }
+        .hero h1 { font-size: 28px; margin: 0 0 8px; }
+        .hero p { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+
+        /* ---- Part banner ---- */
+        .part {
+            margin: 48px 0 18px;
+            display: flex; align-items: center; gap: 14px;
+            padding-bottom: 14px;
+            border-bottom: 1px dashed var(--border);
+        }
+        .part .badge {
+            font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+            color: var(--accent);
+            background: rgba(88,166,255,0.10);
+            border: 1px solid rgba(88,166,255,0.30);
+            padding: 4px 10px; border-radius: 999px;
+            font-weight: 700;
+        }
+        .part h2 { margin: 0; font-size: 22px; font-weight: 700; }
+
+        /* ---- Lesson ---- */
+        .lesson {
+            margin: 22px 0;
+            padding: 20px 22px 22px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+        .lesson > .head {
+            display: flex; align-items: center; gap: 12px;
+            margin-bottom: 6px;
+        }
+        .lesson > .head .num {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #1f6feb 0%, #58a6ff 100%);
+            color: #fff;
+            font-size: 14px; font-weight: 700;
+        }
+        .lesson > .head h3 {
+            margin: 0; font-size: 19px; font-weight: 700; color: var(--text);
+        }
+        .lesson > .head .ar {
+            color: var(--muted); font-size: 14px; font-weight: 400; margin-right: auto;
+        }
+        .lesson .goal {
+            font-size: 13px; color: var(--muted);
+            margin: 0 0 14px; padding-left: 48px;
+        }
+        .lesson .goal b { color: var(--accent-2); }
+
+        h4 { font-size: 14px; margin: 22px 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+        p { margin: 10px 0; }
+        ul, ol { padding-left: 22px; }
+        li { margin: 5px 0; }
+
+        /* ---- Bilingual cards ---- */
+        .bi {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+            margin: 14px 0;
+        }
+        .bi .card {
+            background: var(--panel-3);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            font-size: 14px;
+        }
+        .bi .card.ar { direction: rtl; font-family: "Segoe UI", Tahoma, "Cairo", sans-serif; }
+        .bi .card .tag {
+            display: inline-block;
+            font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+            color: var(--muted); margin-bottom: 4px;
+        }
+        @media (max-width: 720px) { .bi { grid-template-columns: 1fr; } }
+
+        /* ---- Story / analogy box ---- */
+        .story {
+            background: rgba(240, 198, 116, 0.06);
+            border-left: 3px solid var(--yellow);
+            padding: 12px 16px;
+            border-radius: 0 8px 8px 0;
+            margin: 14px 0;
+            font-size: 14px;
+        }
+        .story .lbl {
+            display: inline-block; font-size: 10px; letter-spacing: 1.5px;
+            text-transform: uppercase; color: var(--yellow); font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        /* ---- Callouts ---- */
+        .callout {
+            background: rgba(31, 111, 235, 0.10);
+            border-left: 3px solid var(--accent);
+            padding: 12px 14px;
+            border-radius: 0 8px 8px 0;
+            margin: 14px 0; font-size: 14px;
+        }
+        .callout.warn { background: rgba(218, 54, 51, 0.10); border-color: var(--red); }
+        .callout.success { background: rgba(63, 185, 80, 0.10); border-color: var(--green); }
+        .callout.tip { background: rgba(210, 168, 255, 0.10); border-color: var(--purple); }
+        .callout b { color: var(--accent-2); }
+        .callout.warn b { color: var(--red); }
+        .callout.success b { color: var(--green); }
+        .callout.tip b { color: var(--purple); }
+        .callout .lbl {
+            display: inline-block; font-size: 10px; letter-spacing: 1.5px;
+            text-transform: uppercase; font-weight: 700; margin-right: 6px;
+            color: var(--accent);
+        }
+        .callout.warn .lbl { color: var(--red); }
+        .callout.success .lbl { color: var(--green); }
+        .callout.tip .lbl { color: var(--purple); }
+
+        /* ---- Tables ---- */
+        .scroll-x { overflow-x: auto; }
+        table {
+            width: 100%; border-collapse: collapse; margin: 12px 0;
+            font-size: 13.5px; background: var(--panel-3);
+            border: 1px solid var(--border); border-radius: 10px;
+            overflow: hidden;
+        }
+        thead th {
+            background: var(--panel-2); color: var(--muted);
+            text-align: left; padding: 10px 14px;
+            font-weight: 600; font-size: 12px; text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+        }
+        tbody td {
+            padding: 11px 14px; border-bottom: 1px solid var(--border-soft);
+            vertical-align: top;
+        }
+        tbody tr:last-child td { border-bottom: none; }
+        td.ar { direction: rtl; font-size: 13px; }
+
+        /* ---- Stats ---- */
+        .stat-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px; margin: 14px 0;
+        }
+        .stat {
+            background: var(--panel-3); border: 1px solid var(--border);
+            border-radius: 10px; padding: 12px 14px;
+        }
+        .stat .v {
+            font-size: 20px; font-weight: 700; color: var(--accent-2);
+            font-variant-numeric: tabular-nums;
+        }
+        .stat .l { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+        /* ---- Pills ---- */
+        .pill {
+            display: inline-block; padding: 2px 10px; border-radius: 999px;
+            font-size: 11px; font-weight: 600; letter-spacing: 0.4px;
+            text-transform: uppercase;
+        }
+        .pill.green { background: rgba(63, 185, 80, 0.15); color: var(--green); }
+        .pill.red { background: rgba(255, 123, 114, 0.15); color: var(--red); }
+        .pill.blue { background: rgba(88, 166, 255, 0.15); color: var(--accent); }
+        .pill.purple { background: rgba(210, 168, 255, 0.15); color: var(--purple); }
+        .pill.orange { background: rgba(255, 166, 87, 0.15); color: var(--orange); }
+        .pill.yellow { background: rgba(240, 198, 116, 0.15); color: var(--yellow); }
+
+        /* ---- Diagrams ---- */
+        .diagram {
+            margin: 18px 0;
+            background: linear-gradient(180deg, #161b22 0%, #12171e 100%);
+            border: 1px solid var(--border);
+            border-radius: 12px; overflow: hidden;
+        }
+        .diagram .head {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; padding: 10px 16px;
+            background: rgba(255,255,255,0.02);
+            border-bottom: 1px solid var(--border-soft);
+        }
+        .diagram .head .label {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+            color: var(--muted); font-weight: 600;
+        }
+        .diagram .head .label .dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 8px rgba(88, 166, 255, 0.6);
+        }
+        .diagram .head .hint { font-size: 11px; color: var(--muted); opacity: 0.8; }
+        .diagram .body {
+            padding: 22px 18px; overflow-x: auto;
+            display: flex; justify-content: center;
+        }
+        .diagram .mermaid { width: 100%; text-align: center; }
+        .diagram .mermaid svg { display: inline-block; max-width: 100%; height: auto; }
+
+        .recap {
+            margin-top: 18px;
+            background: rgba(63, 185, 80, 0.06);
+            border: 1px solid rgba(63, 185, 80, 0.30);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 13.5px;
+        }
+        .recap .lbl {
+            display: inline-block; font-size: 10px; letter-spacing: 1.5px;
+            text-transform: uppercase; color: var(--green); font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .recap b { color: var(--green); }
+
+        /* ---- TOC card ---- */
+        .toc-card {
+            background: var(--panel); border: 1px solid var(--border);
+            border-radius: 12px; padding: 18px 22px; margin: 22px 0 32px;
+        }
+        .toc-card h3 { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+        .toc-grid {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 4px 18px;
+        }
+        .toc-grid a {
+            color: var(--text); font-size: 13.5px; padding: 4px 0;
+            display: block;
+        }
+        .toc-grid a:hover { color: var(--accent); text-decoration: none; }
+        .toc-grid .pn { color: var(--muted); font-size: 11px; margin-right: 6px; font-variant-numeric: tabular-nums; }
+        @media (max-width: 720px) { .toc-grid { grid-template-columns: 1fr; } }
+
+        @media (max-width: 720px) {
+            main { padding: 20px 16px 60px; }
+            .hero { padding: 22px 18px 18px; }
+            .hero h1 { font-size: 22px; }
+            .lesson { padding: 16px 16px 18px; }
+            .lesson .goal { padding-left: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<header class="top">
+    <div class="top-inner">
+        <h1>📘 Vehicle Black Box — Zero to Hero</h1>
+        <div class="links">
+            <a href="index.html">Dashboard</a>
+            <a href="http://localhost:8080" target="_blank" rel="noopener">Kafka UI</a>
+            <a href="http://localhost:8082" target="_blank" rel="noopener">Mongo Express</a>
+            <a href="http://localhost:5540" target="_blank" rel="noopener">RedisInsight</a>
+        </div>
+    </div>
+</header>
+
+<main>
+
+<div class="hero">
+    <div class="kicker">A guided tour · رحلة موجَّهة</div>
+    <h1>Vehicle Black Box — from zero to hero</h1>
+    <p>Read this top-to-bottom. We start with <b>why this exists in the real world</b> (insurance, courts, fleet operators), then meet every piece of the system using everyday analogies, then look at the actual code line by line. No prior knowledge of Kafka, Redis, or MongoDB needed.</p>
+    <p style="direction:rtl; margin-top: 14px;">اقرأ هذا من البداية إلى النهاية. نبدأ بـ<b>لماذا يوجد هذا النظام في الواقع</b> (التأمين، المحاكم، مشغّلو الأساطيل)، ثم نتعرّف على كل قطعة في النظام باستخدام تشبيهات يومية، وأخيراً ننظر في الكود الفعلي سطراً بسطر. لا حاجة لمعرفة سابقة بـ Kafka أو Redis أو MongoDB.</p>
+</div>
+
+<div class="toc-card">
+    <h3>Lesson plan · خطة الدروس</h3>
+    <div class="toc-grid">
+        <a href="#l1"><span class="pn">01</span>What is a black box?</a>
+        <a href="#l2"><span class="pn">02</span>Why for vehicles? (the business)</a>
+        <a href="#l3"><span class="pn">03</span>Real-world stories</a>
+        <a href="#l4"><span class="pn">04</span>Meet the cast</a>
+        <a href="#l5"><span class="pn">05</span>Kafka — the post office</a>
+        <a href="#l6"><span class="pn">06</span>Redis — the whiteboard</a>
+        <a href="#l7"><span class="pn">07</span>MongoDB — the filing cabinet</a>
+        <a href="#l8"><span class="pn">08</span>WebSocket — the walkie-talkie</a>
+        <a href="#l9"><span class="pn">09</span>Spring Boot — the kitchen</a>
+        <a href="#l10"><span class="pn">10</span>The full architecture</a>
+        <a href="#l11"><span class="pn">11</span>What's in one telemetry frame?</a>
+        <a href="#l12"><span class="pn">12</span>What's in a sealed crash record?</a>
+        <a href="#l13"><span class="pn">13</span>One second in the life of a vehicle</a>
+        <a href="#l14"><span class="pn">14</span>The 60-second sliding window</a>
+        <a href="#l15"><span class="pn">15</span>What happens during a crash</a>
+        <a href="#l16"><span class="pn">16</span>The frame's life — state machine</a>
+        <a href="#l17"><span class="pn">17</span>Inside the simulator</a>
+        <a href="#l18"><span class="pn">18</span>Inside the recorder</a>
+        <a href="#l19"><span class="pn">19</span>SHA-256 — the magic stamp</a>
+        <a href="#l20"><span class="pn">20</span>Running the demo step by step</a>
+        <a href="#l21"><span class="pn">21</span>Endpoints reference</a>
+        <a href="#l22"><span class="pn">22</span>What if something breaks?</a>
+        <a href="#l23"><span class="pn">23</span>How fast and how big?</a>
+        <a href="#l24"><span class="pn">24</span>Forensic integrity (Merkle tree)</a>
+        <a href="#l25"><span class="pn">25</span>Path to production</a>
+    </div>
+</div>
+
+
+<!-- =================== PART 1 — WHY =================== -->
+<div class="part">
+    <span class="badge">Part 1</span>
+    <h2>Why does this thing exist? <span style="color:var(--muted);font-weight:400;">/ لماذا يوجد هذا النظام؟</span></h2>
+</div>
+
+<!-- LESSON 1 -->
+<section id="l1" class="lesson">
+    <div class="head">
+        <span class="num">01</span>
+        <h3>What is a "black box"?</h3>
+        <span class="ar">/ ما هو "الصندوق الأسود"؟</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Understand the airplane idea, then map it onto cars.</p>
+
+    <div class="story">
+        <div class="lbl">Story · قصة</div>
+        Imagine an airplane crashes. Investigators rush to the wreckage. They don't ask the pilot what went wrong (they can't). They look for an orange box — the <b>flight recorder</b>. That box has been silently recording <b>everything</b> the plane was doing in the last hours: altitude, speed, engine readings, cockpit voices. After a crash, that box tells the story. <i>It cannot lie. It cannot be edited. That's the whole point.</i>
+    </div>
+
+    <div class="bi">
+        <div class="card">
+            <span class="tag">English</span>
+            A black box (or <i>flight data recorder</i>) was invented in the 1950s after several mysterious airplane crashes. The reasoning was simple: <b>if we record what was happening just before the crash, we can prevent the next one.</b> Today, every commercial flight has one. They survive fire, water, and 3000 G impacts.
+        </div>
+        <div class="card ar">
+            <span class="tag">العربية</span>
+            الصندوق الأسود (أو <i>مسجِّل بيانات الرحلة</i>) اخترع في الخمسينيات بعد عدة حوادث طيران غامضة. كانت الفكرة بسيطة: <b>إذا سجّلنا ما حدث قبل التحطم مباشرة، نستطيع منع الحادث القادم.</b> اليوم، كل طائرة تجارية لديها واحد. هذه الصناديق تتحمّل النيران والماء وتأثير 3000 G.
+        </div>
+    </div>
+
+    <p>Now ask: <b>why don't we have this for cars?</b> A car crash has the same problem: who's at fault, what really happened, was the driver speeding, did the brakes fail? Most cars today either have nothing, or have a tiny chip that records 5 seconds. Our project builds a <b>distributed black box</b> for an entire fleet of vehicles, in software, using the cloud.</p>
+
+    <div class="recap">
+        <div class="lbl">Recap · ملخّص</div>
+        A black box <b>silently records</b> what was happening before something bad. It must be <b>tamper-proof</b>. We're building one for cars instead of planes — but using software and a network instead of an orange metal box.
+    </div>
+</section>
+
+<!-- LESSON 2 -->
+<section id="l2" class="lesson">
+    <div class="head">
+        <span class="num">02</span>
+        <h3>Why does the business need this?</h3>
+        <span class="ar">/ لماذا تحتاج الشركة هذا؟</span>
+    </div>
+    <p class="goal"><b>Goal:</b> See the four real-world groups of people who pay for this kind of system.</p>
+
+    <table>
+        <thead><tr><th style="width: 22%;">Who</th><th>What problem they have</th><th>How a black box helps</th></tr></thead>
+        <tbody>
+            <tr>
+                <td><span class="pill blue">Insurance companies</span></td>
+                <td>Every year billions are paid in fraudulent claims. Driver says "the other car hit me at 30 km/h" — but actually was speeding at 90.</td>
+                <td>The sealed record shows exact speed, GPS, deceleration. Disputes settle in minutes, not months.</td>
+            </tr>
+            <tr>
+                <td><span class="pill green">Fleet operators</span> <small>(logistics, taxi, rentals)</small></td>
+                <td>500 trucks on the road. One crashes. Was the driver tired? Speeding? Was the truck overloaded? Without data, you guess.</td>
+                <td>Every truck streams telemetry continuously. Crashes get auto-sealed. Manager sees full timeline on a dashboard.</td>
+            </tr>
+            <tr>
+                <td><span class="pill red">Courts &amp; regulators</span></td>
+                <td>Need <b>evidence</b> that nobody on either side could have edited. "Trust me bro" doesn't work in a courtroom.</td>
+                <td>SHA-256 fingerprint proves the record is byte-identical to what was originally captured. Court-grade.</td>
+            </tr>
+            <tr>
+                <td><span class="pill purple">Drivers &amp; families</span></td>
+                <td>If a driver was actually <i>not</i> at fault, today they have to argue without data. Innocent people pay.</td>
+                <td>The recorder is impartial. It exonerates as often as it incriminates.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="bi">
+        <div class="card">
+            <span class="tag">English — bottom line</span>
+            <b>This is not a toy.</b> Insurance, fleet operators, regulators and drivers all need the same thing: <b>truth at the moment of impact, in a form nobody can edit afterward</b>. That's the product.
+        </div>
+        <div class="card ar">
+            <span class="tag">العربية — الخلاصة</span>
+            <b>هذا ليس لعبة.</b> شركات التأمين، مشغّلو الأساطيل، الجهات التنظيمية، والسائقون كلّهم يحتاجون نفس الشيء: <b>الحقيقة في لحظة الاصطدام، بشكل لا يستطيع أحد تعديله لاحقاً</b>. هذا هو المنتج.
+        </div>
+    </div>
+</section>
+
+<!-- LESSON 3 -->
+<section id="l3" class="lesson">
+    <div class="head">
+        <span class="num">03</span>
+        <h3>Two stories — before and after</h3>
+        <span class="ar">/ قصّتان — قبل وبعد</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Feel the difference this makes through a concrete example.</p>
+
+    <div class="bi">
+        <div class="card">
+            <span class="tag">English — before (no system)</span>
+            Truck V-007 hits a sedan at an intersection in Cairo. Driver of the sedan claims V-007 ran a red light at 80 km/h. Truck driver says he was at 30 km/h and the sedan suddenly cut in. <b>No witnesses. No camera.</b> The case sits in court for 14 months. Insurance pays out 380 000 EGP <i>just to make it go away</i>.
+        </div>
+        <div class="card ar">
+            <span class="tag">العربية — قبل (بدون النظام)</span>
+            الشاحنة V-007 تصطدم بسيارة سيدان في تقاطع بالقاهرة. سائق السيدان يدّعي أن V-007 قطعت إشارة حمراء بسرعة 80 كم/س. سائق الشاحنة يقول إنه كان بسرعة 30 وأن السيدان قطعت طريقه فجأة. <b>لا شهود. لا كاميرا.</b> القضية تبقى في المحكمة 14 شهراً. التأمين يدفع 380,000 جنيه <i>فقط ليُغلق الملف</i>.
+        </div>
+    </div>
+
+    <div class="bi">
+        <div class="card">
+            <span class="tag">English — after (with our system)</span>
+            Same crash. The black box recorder already has the last 60 seconds of V-007 sealed in MongoDB <b>within 1 second of impact</b>. Manager opens the dashboard, clicks the crash, sees: speed 32 km/h, deceleration −9.4 G, exact GPS, route on map, SHA-256 fingerprint <code>54c9a8…</code>. The truck driver is exonerated in a 30-minute meeting. Insurance pays only 12 000 SAR for actual damage.
+        </div>
+        <div class="card ar">
+            <span class="tag">العربية — بعد (مع النظام)</span>
+            نفس الحادث. مُسجِّل الصندوق الأسود قد ختم آخر 60 ثانية من V-007 في MongoDB <b>خلال ثانية واحدة من الاصطدام</b>. المدير يفتح لوحة المعلومات، يضغط على الحادث، يرى: السرعة 32 كم/س، التباطؤ −9.4 G، إحداثيات GPS الدقيقة، المسار على الخريطة، البصمة SHA-256 <code>54c9a8…</code>. تتم تبرئة سائق الشاحنة في اجتماع مدته 30 دقيقة. التأمين يدفع فقط 12,000 ريال للأضرار الفعلية.
+        </div>
+    </div>
+
+    <div class="callout success">
+        <span class="lbl">The win</span> The technical work in this project is in service of <b>that 30-minute meeting</b>. Everything else — Kafka, Redis, Mongo, SHA-256 — is just the machinery to make it happen.
+    </div>
+</section>
+
+
+<!-- =================== PART 2 — WHAT =================== -->
+<div class="part">
+    <span class="badge">Part 2</span>
+    <h2>Meet the cast <span style="color:var(--muted);font-weight:400;">/ تعرّف على الفريق</span></h2>
+</div>
+
+<!-- LESSON 4 -->
+<section id="l4" class="lesson">
+    <div class="head">
+        <span class="num">04</span>
+        <h3>The six characters in our story</h3>
+        <span class="ar">/ الشخصيات الست في قصّتنا</span>
+    </div>
+    <p class="goal"><b>Goal:</b> One sentence per component. We deep-dive each later.</p>
+
+    <table>
+        <thead><tr><th style="width: 22%;">Character</th><th>What it does (in one sentence)</th></tr></thead>
+        <tbody>
+            <tr><td><span class="pill blue">🚗 Vehicle Simulator</span></td><td>Pretends to be 8 trucks driving around Cairo, sending one telemetry message per second per truck.</td></tr>
+            <tr><td><span class="pill purple">📦 Apache Kafka</span></td><td>The post office. Vehicles drop messages here; the recorder picks them up.</td></tr>
+            <tr><td><span class="pill green">🛠 Black Box Recorder</span></td><td>The brain. Reads every message, keeps a 60-sec memory, and seals records when crashes happen.</td></tr>
+            <tr><td><span class="pill orange">⚡ Redis</span></td><td>The whiteboard. Holds the 60-sec rolling memory per vehicle, fast and erasable.</td></tr>
+            <tr><td><span class="pill red">🗄 MongoDB</span></td><td>The filing cabinet. Permanent storage of sealed crash records.</td></tr>
+            <tr><td><span class="pill blue">🖥 Dashboard</span></td><td>The control room. A web page showing live positions and crash modals on a map.</td></tr>
+        </tbody>
+    </table>
+
+    <p>Each lives in its own Docker container, started by <code>docker-compose</code>. They talk over the network. <b>None of them know about each other directly</b> — they only know about Kafka, Redis, or MongoDB. That's what makes the system flexible: tomorrow we can replace the simulator with real trucks and nothing else changes.</p>
+</section>
+
+
+<!-- =================== PART 3 — TOOLS =================== -->
+<div class="part">
+    <span class="badge">Part 3</span>
+    <h2>Crash course in the tools <span style="color:var(--muted);font-weight:400;">/ مقدّمة سريعة عن الأدوات</span></h2>
+</div>
+
+<!-- LESSON 5 — KAFKA -->
+<section id="l5" class="lesson">
+    <div class="head">
+        <span class="num">05</span>
+        <h3>Kafka — the post office</h3>
+        <span class="ar">/ Kafka — مكتب البريد</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Understand topics, partitions, producers, consumers — using post-office words first, then real Kafka words.</p>
+
+    <div class="story">
+        <div class="lbl">Story · قصة</div>
+        Imagine a giant post office with thousands of labelled mailboxes. Anyone can drop a letter into a mailbox. Anyone with a key can come read from a mailbox <b>any time</b> — even read letters from yesterday. The post office <b>never throws letters away</b> until it runs out of room (or you tell it to). Multiple readers can read the same mailbox without disturbing each other.
+    </div>
+
+    <table>
+        <thead><tr><th>Post-office word</th><th>Kafka word</th><th>What it means</th></tr></thead>
+        <tbody>
+            <tr><td>Mailbox</td><td><b>Topic</b></td><td>A named stream of messages. We have two: <code>vehicle.telemetry</code> and <code>vehicle.alerts</code>.</td></tr>
+            <tr><td>Letter</td><td><b>Message</b> / <b>record</b></td><td>One unit of data. For us, one telemetry frame.</td></tr>
+            <tr><td>Person dropping letters</td><td><b>Producer</b></td><td>Our simulator is a producer.</td></tr>
+            <tr><td>Person reading mail</td><td><b>Consumer</b></td><td>Our recorder is a consumer.</td></tr>
+            <tr><td>Department slot inside the mailbox</td><td><b>Partition</b></td><td>One topic split into multiple lanes for parallelism. Same vehicle always goes to the same lane (so its messages stay in order).</td></tr>
+            <tr><td>Receipt with the letter number</td><td><b>Offset</b></td><td>"You've read up to letter #1234." If the consumer crashes, it resumes from there.</td></tr>
+        </tbody>
+    </table>
+
+    <h4>Why Kafka and not just a database?</h4>
+    <ul>
+        <li><b>Replay:</b> if our recorder crashes today and we restart it tomorrow, Kafka still has all the messages we missed. A database only has the <i>final</i> state.</li>
+        <li><b>Decoupling:</b> the simulator doesn't know who reads its messages. Tomorrow we can plug in an analytics service, an ML model, an archival job — none of them touch the simulator.</li>
+        <li><b>Order:</b> messages with the same key (vehicle ID) go to the same partition, so we always process V-007 in order.</li>
+    </ul>
+
+    <pre><code># Look at our topics
+docker exec -it kafka kafka-topics --list --bootstrap-server localhost:9092
+# vehicle.telemetry
+# vehicle.alerts</code></pre>
+
+    <div class="recap">
+        <div class="lbl">Recap</div>
+        Kafka is a <b>durable, replayable, multi-reader pipeline</b>. Producers append, consumers read. Topics organize messages, partitions enable parallelism, offsets track progress.
+    </div>
+</section>
+
+<!-- LESSON 6 — REDIS -->
+<section id="l6" class="lesson">
+    <div class="head">
+        <span class="num">06</span>
+        <h3>Redis — the whiteboard</h3>
+        <span class="ar">/ Redis — السبّورة</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Understand sorted sets and the GEO index, the two Redis features we actually use.</p>
+
+    <div class="story">
+        <div class="lbl">Story · قصة</div>
+        Imagine a whiteboard in a classroom. You can write or read anything <b>instantly</b>. There's no "save", no "load". But it has limited space, so old stuff gets erased. Redis is exactly that — for software. It lives in memory (RAM), so reads and writes finish in <b>under a millisecond</b>.
+    </div>
+
+    <h4>Sorted set (ZSET) — for our 60-second buffer</h4>
+    <p>A sorted set is a list of items where <b>each item has a number called a "score"</b>. Items are kept in score order. We use the <b>timestamp</b> as the score, and the <b>JSON of the frame</b> as the item.</p>
+
+    <pre><code># Add a frame for V-007 with timestamp 1714521600000
+ZADD blackbox:V-007 1714521600000 '{"lat":24.71,"lon":46.67,"speedKmh":50,...}'
+
+# Throw away anything older than 60 seconds (oldest first)
+ZREMRANGEBYSCORE blackbox:V-007 -inf 1714521540000
+
+# Read everything in the buffer (oldest → newest)
+ZRANGE blackbox:V-007 0 -1</code></pre>
+
+    <p>That's literally <b>three commands</b> for a perfect rolling 60-second window. No cron job, no cleanup script. Each <code>ZREMRANGEBYSCORE</code> deletes old frames in O(log N) time.</p>
+
+    <h4>GEO index — for "where are all my vehicles right now?"</h4>
+    <pre><code># Tell Redis the current location of V-007
+GEOADD vehicles:positions 31.2357 30.0444 V-007
+
+# Find all vehicles within 5 km of a point
+GEOSEARCH vehicles:positions FROMLONLAT 46.67 24.71 BYRADIUS 5 km</code></pre>
+
+    <div class="recap">
+        <div class="lbl">Recap</div>
+        Redis = <b>fast, in-memory key-value store with smart data structures</b>. We use ZSET for the time-windowed buffer and GEO for location queries. It's the perfect "hot but temporary" layer.
+    </div>
+</section>
+
+<!-- LESSON 7 — MONGO -->
+<section id="l7" class="lesson">
+    <div class="head">
+        <span class="num">07</span>
+        <h3>MongoDB — the filing cabinet</h3>
+        <span class="ar">/ MongoDB — خزانة الملفات</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Understand documents, collections, why we don't need a fixed schema.</p>
+
+    <div class="story">
+        <div class="lbl">Story · قصة</div>
+        Imagine a filing cabinet, but each drawer holds <b>JSON forms</b> instead of paper forms. Each form can have whatever fields are needed — one crash today might just have GPS+speed, but a crash next year might also have dashcam URLs and tyre pressure. The cabinet doesn't complain. It just stores them and lets you search by any field.
+    </div>
+
+    <p>That's MongoDB. A <b>document</b> is one JSON object. A <b>collection</b> is a folder of documents. A <b>database</b> is a set of collections. We have:</p>
+
+    <pre><code>database: fleet
+  collection: crash_records
+    document: { _id, vehicleId, crashTimestamp, lat, lon, maxDecelG, hash, frames: [...] }</code></pre>
+
+    <h4>Why not a regular SQL database?</h4>
+    <ul>
+        <li><b>Flexible schema:</b> sensor payloads evolve over time. SQL needs a migration every time. Mongo just stores the new shape.</li>
+        <li><b>Geospatial queries built-in:</b> "find all crashes within 1 km of this intersection" is a one-liner.</li>
+        <li><b>Documents fit our domain:</b> a crash record naturally has nested arrays of frames. SQL needs join tables.</li>
+    </ul>
+
+    <pre><code># Open a Mongo shell
+mongosh "mongodb://root:example@localhost:27017"
+use fleet
+db.crash_records.find().pretty()</code></pre>
+
+    <div class="recap">
+        <div class="lbl">Recap</div>
+        MongoDB = <b>document database</b>. Documents are JSON-like objects, grouped into collections. Flexible schema fits IoT/telematics where payloads keep changing.
+    </div>
+</section>
+
+<!-- LESSON 8 — WEBSOCKET -->
+<section id="l8" class="lesson">
+    <div class="head">
+        <span class="num">08</span>
+        <h3>WebSocket — the walkie-talkie</h3>
+        <span class="ar">/ WebSocket — جهاز اللاسلكي</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Understand why we don't poll.</p>
+
+    <div class="story">
+        <div class="lbl">Story · قصة</div>
+        Email is "I send a letter, you read it later." Phone calls are "we open a line, we both speak whenever we want." A regular HTTP request is like email — the browser asks the server "anything new?" every few seconds. <b>WebSocket is like a phone call</b>: the line stays open, and the server speaks the moment something happens.
+    </div>
+
+    <p>In our system, when a crash is sealed, the recorder doesn't wait for the browser to ask. It pushes the event over the open WebSocket, and the dashboard reacts <b>within milliseconds</b>.</p>
+
+    <pre><code>// In the browser
+const ws = new WebSocket('ws://localhost:8090/ws/live');
+ws.onmessage = (e) => {
+    const event = JSON.parse(e.data);
+    if (event.type === 'crash') showCrashModal(event);
+    if (event.type === 'position') moveMarker(event);
+};</code></pre>
+
+    <div class="recap">
+        <div class="lbl">Recap</div>
+        WebSocket = <b>persistent two-way connection</b>. Server can push events to the client without the client asking. Right tool for live dashboards.
+    </div>
+</section>
+
+<!-- LESSON 9 — SPRING BOOT -->
+<section id="l9" class="lesson">
+    <div class="head">
+        <span class="num">09</span>
+        <h3>Spring Boot — the kitchen with everything pre-installed</h3>
+        <span class="ar">/ Spring Boot — المطبخ المُجهَّز</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Understand why three different roles (web server, Kafka consumer, scheduled task) all live in one Spring Boot app.</p>
+
+    <div class="story">
+        <div class="lbl">Story · قصة</div>
+        Imagine renting a kitchen. A <b>bare</b> kitchen has just walls. A <b>regular</b> kitchen has a stove and sink. A <b>Spring Boot</b> kitchen has the stove, sink, fridge, knives, plates, and a chef who knows how to use a Kafka mixer and a Redis blender. You walk in, write a recipe (your business logic), and dinner is served.
+    </div>
+
+    <p>In our project, three "appliances" run in the same JVM:</p>
+
+    <ul>
+        <li><b>Web server</b> — serves the dashboard at <code>/</code> and the REST APIs at <code>/api/...</code> (annotation: <code>@RestController</code>).</li>
+        <li><b>Kafka consumer</b> — listens to <code>vehicle.telemetry</code> and runs the recorder (annotation: <code>@KafkaListener</code>).</li>
+        <li><b>Scheduled task</b> — every 1 second the simulator's <code>tick()</code> method fires (annotation: <code>@Scheduled</code>).</li>
+    </ul>
+
+    <p>Spring's <b>auto-configuration</b> sees that we have <code>spring-kafka</code>, <code>spring-data-redis</code>, and <code>spring-data-mongodb</code> on the classpath, reads our <code>application.yml</code>, and wires up the clients automatically. We don't write any "connect to Kafka" boilerplate.</p>
+</section>
+
+
+<!-- =================== PART 4 — THE FULL PICTURE =================== -->
+<div class="part">
+    <span class="badge">Part 4</span>
+    <h2>The full picture <span style="color:var(--muted);font-weight:400;">/ الصورة الكاملة</span></h2>
+</div>
+
+<!-- LESSON 10 — ARCHITECTURE -->
+<section id="l10" class="lesson">
+    <div class="head">
+        <span class="num">10</span>
+        <h3>How everything connects</h3>
+        <span class="ar">/ كيف تتّصل كل القطع</span>
+    </div>
+    <p class="goal"><b>Goal:</b> See all six characters in one diagram, with arrows showing data flow.</p>
+
+    <div class="diagram">
+        <div class="head">
+            <span class="label"><span class="dot"></span>Diagram · System architecture</span>
+            <span class="hint">data flows top → bottom</span>
+        </div>
+        <div class="body">
+            <pre class="mermaid">
+flowchart TB
+    SIM["🚗 Vehicle Simulator<br/><span style='font-size:11px;color:#7d8590'>1 msg / sec / vehicle</span>"]:::sim
+    K1["📦 Kafka topic<br/>vehicle.telemetry"]:::kafka
+    REC["🛠 Black Box Recorder<br/><span style='font-size:11px;color:#7d8590'>Kafka listener + crash detector</span>"]:::rec
+    R["⚡ Redis ZSET<br/>blackbox:&lt;vehicleId&gt;<br/><span style='font-size:11px;color:#7d8590'>last 60s buffer</span>"]:::redis
+    G["📍 Redis GEO<br/>vehicles:positions"]:::redis
+    M["🗄 MongoDB<br/>fleet.crash_records"]:::mongo
+    K2["📦 Kafka topic<br/>vehicle.alerts"]:::kafka
+    WS["🔌 WebSocket /ws/live"]:::ws
+    UI["🖥 Dashboard<br/><span style='font-size:11px;color:#7d8590'>Leaflet map + modal</span>"]:::ui
+
+    SIM --> K1
+    K1 --> REC
+    REC -->|every frame| R
+    REC -->|every frame| G
+    REC -->|every frame| WS
+    REC -.on crash.-> M
+    REC -.on crash.-> K2
+    REC -.on crash.-> WS
+    WS --> UI
+
+    classDef sim   fill:#1c2229,stroke:#58a6ff,color:#e6edf3,stroke-width:1.5px;
+    classDef kafka fill:#1c2229,stroke:#d2a8ff,color:#e6edf3,stroke-width:1.5px;
+    classDef rec   fill:#1c2229,stroke:#3fb950,color:#e6edf3,stroke-width:1.5px;
+    classDef redis fill:#1c2229,stroke:#ffa657,color:#e6edf3,stroke-width:1.5px;
+    classDef mongo fill:#1c2229,stroke:#ff7b72,color:#e6edf3,stroke-width:1.5px;
+    classDef ws    fill:#1c2229,stroke:#79c0ff,color:#e6edf3,stroke-width:1.5px;
+    classDef ui    fill:#1c2229,stroke:#58a6ff,color:#e6edf3,stroke-width:1.5px;
+            </pre>
+        </div>
+    </div>
+
+    <ul>
+        <li><b>Solid arrows</b> happen <b>every second, for every vehicle</b> — the steady drumbeat of normal operation.</li>
+        <li><b>Dotted arrows</b> happen <b>only when a crash is detected</b> — the rare-event branch.</li>
+    </ul>
+</section>
+
+<!-- LESSON 11 — TELEMETRY FRAME -->
+<section id="l11" class="lesson">
+    <div class="head">
+        <span class="num">11</span>
+        <h3>What's inside one telemetry frame?</h3>
+        <span class="ar">/ ماذا يوجد داخل إطار البيانات؟</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Look at the actual data structure that flows through the entire system.</p>
+
+    <p>Every second, every vehicle emits one of these. It's a small JSON object — just 10 fields. (See <code>model/Telemetry.java</code>.)</p>
+
+    <pre><code>{
+  "vehicleId":   "V-007",          // which vehicle
+  "timestamp":   1714521600000,    // when (Unix ms)
+  "lat":         30.04451,         // latitude
+  "lon":         31.23576,         // longitude
+  "speedKmh":    52.34,            // current speed
+  "headingDeg":  127.4,            // direction (0=N, 90=E, …)
+  "accelG":      -0.12,            // accel in G's (negative = braking)
+  "fuelPct":     67.8,             // fuel remaining
+  "ignitionOn":  true,             // engine on?
+  "crashFlag":   false             // panic flag from the vehicle
+}</code></pre>
+
+    <p>This shape doesn't change between simulator and real-world: the day you replace the simulator with a real OBD-II / GPS box on a truck, the same fields appear, just from real sensors.</p>
+
+    <table>
+        <thead><tr><th>Field</th><th>Why it matters</th></tr></thead>
+        <tbody>
+            <tr><td><code>timestamp</code></td><td>Used as the score in Redis ZSET — gives us natural time ordering and easy expiry.</td></tr>
+            <tr><td><code>accelG</code></td><td>The crash detector watches this. If <code>accelG ≤ -4 G</code>, that's a serious deceleration.</td></tr>
+            <tr><td><code>crashFlag</code></td><td>Set explicitly when the user clicks "Crash" in the dashboard. Belt-and-suspenders alongside <code>accelG</code>.</td></tr>
+            <tr><td><code>lat</code>, <code>lon</code></td><td>Used both to draw the marker on the dashboard and to populate the Redis GEO index.</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<!-- LESSON 12 — CRASH RECORD -->
+<section id="l12" class="lesson">
+    <div class="head">
+        <span class="num">12</span>
+        <h3>What's inside a sealed crash record?</h3>
+        <span class="ar">/ ماذا يوجد داخل سجل الحادث المختوم؟</span>
+    </div>
+    <p class="goal"><b>Goal:</b> See the structure of the document that lands in MongoDB.</p>
+
+    <pre><code>{
+  "_id":             "f74c2a1e-...",      // unique record ID
+  "vehicleId":       "V-007",
+  "crashTimestamp":  1714521600412,
+  "crashLat":        30.04451,
+  "crashLon":        31.23576,
+  "maxDecelG":       -9.62,               // worst deceleration in the window
+  "frameCount":      61,                  // how many frames were sealed
+  "hash":            "54c9a8b2f1...",     // SHA-256 of the frames
+  "frames": [
+      { vehicleId, timestamp, lat, lon, ... },   // 60 seconds of telemetry
+      { ... },
+      ...
+  ]
+}</code></pre>
+
+    <p>Two things to notice:</p>
+    <ol>
+        <li><b>The frames are denormalized inside the record.</b> We don't store them in a separate collection because a crash record is <i>self-contained evidence</i>. You can hand someone this single document and they can verify everything without joining anything.</li>
+        <li><b>The hash is computed before save.</b> We serialize the frames to bytes, compute SHA-256, and store the hash. Anyone can later recompute it and check the document hasn't been modified.</li>
+    </ol>
+</section>
+
+
+<!-- =================== PART 5 — THE FLOWS =================== -->
+<div class="part">
+    <span class="badge">Part 5</span>
+    <h2>How data moves <span style="color:var(--muted);font-weight:400;">/ كيف تتحرّك البيانات</span></h2>
+</div>
+
+<!-- LESSON 13 — NORMAL FLOW -->
+<section id="l13" class="lesson">
+    <div class="head">
+        <span class="num">13</span>
+        <h3>One second in the life of a vehicle</h3>
+        <span class="ar">/ ثانية واحدة في حياة المركبة</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Walk through what happens between <code>tick()</code> and the marker moving on the map. No crash yet.</p>
+
+    <div class="diagram">
+        <div class="head">
+            <span class="label"><span class="dot"></span>Sequence · Normal frame (no crash)</span>
+            <span class="hint">happens every second per vehicle</span>
+        </div>
+        <div class="body">
+            <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant Sim as Simulator
+    participant K as Kafka
+    participant Rec as Recorder
+    participant R as Redis
+    participant DB as Dashboard
+
+    Sim->>Sim: tick() — compute new GPS
+    Sim->>K: send Telemetry{...}
+    K->>Rec: deliver frame
+    Rec->>R: ZADD blackbox:V-007 ts json
+    Rec->>R: ZREMRANGEBYSCORE (drop &gt;60s)
+    Rec->>R: GEOADD vehicles:positions
+    Rec->>DB: WS push {type:"position",...}
+    DB->>DB: move marker on map
+            </pre>
+        </div>
+    </div>
+
+    <p>That's it. <b>Eight tiny operations</b>, all sub-millisecond except the Kafka hop (5–20 ms). Multiplied by every vehicle, every second. <i>Boring on purpose</i> — the boring path is the path that scales.</p>
+</section>
+
+<!-- LESSON 14 — SLIDING WINDOW -->
+<section id="l14" class="lesson">
+    <div class="head">
+        <span class="num">14</span>
+        <h3>The 60-second sliding window — the trick at the heart of everything</h3>
+        <span class="ar">/ نافذة الـ 60 ثانية المنزلقة — الحيلة الأساسية</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Internalize the most important idea in the project: <b>we always have the last 60 seconds, and only the last 60 seconds, for every vehicle</b>.</p>
+
+    <div class="story">
+        <div class="lbl">Story · قصة</div>
+        Imagine a security camera at a train station that only saves the last 60 seconds of footage. Whenever a new second is recorded, the oldest second is erased. <b>Most of the time, that's all you have.</b> But if a thief runs through, someone presses "save" and those last 60 seconds become permanent evidence.
+    </div>
+
+    <div class="diagram">
+        <div class="head">
+            <span class="label"><span class="dot"></span>Diagram · Rolling window over time</span>
+            <span class="hint">always the last 60 seconds, never more</span>
+        </div>
+        <div class="body">
+            <pre class="mermaid">
+flowchart LR
+    A[t=0s frame] -.->|drop| X((🗑))
+    B[t=1s] --> C[t=2s] --> D[…] --> E[t=58s] --> F[t=59s] --> G[t=60s]
+    style A stroke:#7d8590,stroke-dasharray: 4 4,color:#7d8590
+    style X fill:#0d1117,stroke:#7d8590,color:#7d8590
+            </pre>
+        </div>
+    </div>
+
+    <p>Two Redis commands implement the whole thing:</p>
+    <pre><code>ZADD            blackbox:V-007  &lt;new_timestamp&gt;  &lt;new_json&gt;
+ZREMRANGEBYSCORE blackbox:V-007  -inf  (now - 60_000)</code></pre>
+
+    <p>That's the trick. Every second we add one and remove anything older than 60 s. Memory stays roughly constant per vehicle (~15 KB).</p>
+
+    <div class="callout tip">
+        <span class="lbl">Why 60 s?</span> A typical pre-crash event (lane drift, brake-then-impact) is over within a few seconds. 60 s is a safety margin that captures driver behavior <i>well before</i> the moment of impact (was he texting? swerving?). The window length is configurable: <code>blackbox.buffer.window-seconds</code> in <code>application.yml</code>.
+    </div>
+</section>
+
+<!-- LESSON 15 — CRASH FLOW -->
+<section id="l15" class="lesson">
+    <div class="head">
+        <span class="num">15</span>
+        <h3>What happens when a crash is detected</h3>
+        <span class="ar">/ ماذا يحدث عند رصد الحادث</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Trace the rare-event branch end to end — click → modal in 1 second.</p>
+
+    <div class="diagram">
+        <div class="head">
+            <span class="label"><span class="dot"></span>Sequence · Click to sealed record</span>
+            <span class="hint">numbered steps · ≈ 1 second total</span>
+        </div>
+        <div class="body">
+            <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant Sim as Simulator
+    participant K as Kafka
+    participant Rec as Recorder
+    participant R as Redis
+    participant M as MongoDB
+    participant DB as Dashboard
+
+    U->>Sim: POST /api/sim/crash/V-007
+    Sim->>Sim: mark crashRequested
+    Note over Sim: next tick (≤1s)
+    Sim->>K: Telemetry{crashFlag, accelG=-9.6}
+    K->>Rec: deliver frame
+    Rec->>R: ZADD frame · trim &gt;60s
+    Rec->>R: ZRANGE 0..-1
+    R-->>Rec: 61 frames
+    Rec->>Rec: SHA-256 hash
+    Rec->>M: save CrashRecord
+    Rec->>K: publish vehicle.alerts
+    Rec->>DB: crash event (WS)
+    DB->>U: modal pops
+            </pre>
+        </div>
+    </div>
+
+    <h4>Step by step, in plain English</h4>
+    <ol>
+        <li>User clicks <b>Crash</b> on V-007 in the dashboard.</li>
+        <li>Browser sends <code>POST /api/sim/crash/V-007</code> to the simulator.</li>
+        <li>Simulator just <b>flags</b> the request. It doesn't crash immediately — it waits for the next tick (within 1 s) so the crash sits cleanly inside the normal stream.</li>
+        <li>On the next tick, the simulator sends a Telemetry with <code>crashFlag=true</code> and <code>accelG ≈ -9.6</code>.</li>
+        <li>Kafka delivers it to the recorder (5–20 ms).</li>
+        <li>Recorder writes the frame to Redis <b>first</b> — the crash frame becomes part of the sealed window.</li>
+        <li>Recorder reads the entire 60-second window back (<code>ZRANGE 0 -1</code>) — typically 61 frames.</li>
+        <li>Recorder computes <b>SHA-256</b> over the serialized frames. This is the forensic seal.</li>
+        <li>Recorder saves the <code>CrashRecord</code> to MongoDB <code>fleet.crash_records</code>.</li>
+        <li>Recorder publishes the same record to Kafka <code>vehicle.alerts</code> for downstream consumers.</li>
+        <li>Recorder broadcasts a WebSocket event with the full frames to the dashboard.</li>
+        <li>Dashboard pops the crash modal showing hash, max G, frame count, last 5 frames, and the route on the map.</li>
+    </ol>
+
+    <div class="callout"><span class="lbl">Why write to Redis first?</span> So the crash frame itself is part of the sealed record. If we read the buffer first, the record would end one second <i>before</i> impact.</div>
+</section>
+
+<!-- LESSON 16 — STATE MACHINE -->
+<section id="l16" class="lesson">
+    <div class="head">
+        <span class="num">16</span>
+        <h3>The four states of a frame</h3>
+        <span class="ar">/ الحالات الأربع للإطار</span>
+    </div>
+    <p class="goal"><b>Goal:</b> See, in one picture, every place a frame can be in its life.</p>
+
+    <div class="diagram">
+        <div class="head">
+            <span class="label"><span class="dot"></span>State machine · Frame lifecycle</span>
+            <span class="hint">99% of frames end Discarded</span>
+        </div>
+        <div class="body">
+            <pre class="mermaid">
+stateDiagram-v2
+    direction LR
+    [*] --> Streaming: vehicle ON
+    Streaming --> Buffered: frame arrives
+    Buffered --> Discarded: older than 60s
+    Buffered --> Sealed: crash detected
+    Sealed --> Archived: in MongoDB
+    Discarded --> [*]
+    Archived --> [*]
+            </pre>
+        </div>
+    </div>
+
+    <table>
+        <thead><tr><th>State</th><th>Where it lives</th><th>How long</th></tr></thead>
+        <tbody>
+            <tr><td><b>Streaming</b></td><td>Kafka (durable log)</td><td>For the Kafka retention period (days/weeks).</td></tr>
+            <tr><td><b>Buffered</b></td><td>Redis ZSET</td><td>≤ 60 seconds.</td></tr>
+            <tr><td><b>Discarded</b></td><td>—</td><td>Gone. (99% of frames.)</td></tr>
+            <tr><td><b>Sealed</b></td><td>In-memory in the recorder</td><td>Milliseconds. Computing the hash and saving.</td></tr>
+            <tr><td><b>Archived</b></td><td>MongoDB</td><td>Forever (or per legal retention).</td></tr>
+        </tbody>
+    </table>
+</section>
+
+
+<!-- =================== PART 6 — INSIDE THE CODE =================== -->
+<div class="part">
+    <span class="badge">Part 6</span>
+    <h2>Inside the code <span style="color:var(--muted);font-weight:400;">/ داخل الكود</span></h2>
+</div>
+
+<!-- LESSON 17 — SIMULATOR -->
+<section id="l17" class="lesson">
+    <div class="head">
+        <span class="num">17</span>
+        <h3>Inside the simulator</h3>
+        <span class="ar">/ داخل المحاكي</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Walk the actual <code>VehicleSimulator.java</code> methods and understand what each does.</p>
+
+    <h4>seed() — runs once at startup</h4>
+    <p>Called by Spring after dependency injection (<code>@PostConstruct</code>). It creates 8 <code>VehicleState</code> objects scattered randomly within 5 km of central Cairo. Random seed is fixed (<code>new Random(42)</code>) so the demo is reproducible.</p>
+
+    <h4>tick() — runs every 1 second</h4>
+    <p>Annotated <code>@Scheduled(fixedRateString = "${blackbox.simulator.tick-ms:1000}")</code>. For every vehicle, it computes the next frame and sends it to Kafka with <code>vehicleId</code> as the key (so the same vehicle always ends up in the same partition).</p>
+
+    <h4>nextFrame() — the per-tick decision</h4>
+    <pre><code>if (vehicle.isCrashed())   return frame(speed=0, accelG=0, crashFlag=false);
+if (vehicle.consumeCrashRequest()) {
+    vehicle.markCrashed();
+    return frame(speed=0, accelG = -8 to -12, crashFlag=true);   // the crash!
+}
+advance(vehicle);            // walk it on the great-circle
+return frame(...);            // normal frame</code></pre>
+
+    <h4>advance() — the GPS walk</h4>
+    <p>Uses the spherical great-circle formula. Given current lat/lon, heading, and speed, computes new lat/lon. Speed and heading get random jitter so the path looks natural. Fuel slowly drains.</p>
+
+    <div class="callout tip">
+        <span class="lbl">Why a crash request, not an immediate crash?</span> If we crashed instantly inside the controller method, the crash frame would arrive at Kafka <i>before</i> the surrounding stream is in good shape. By scheduling it for the next <code>tick()</code>, the crash is just one frame in the otherwise normal sequence — <i>realism</i>.
+    </div>
+</section>
+
+<!-- LESSON 18 — RECORDER -->
+<section id="l18" class="lesson">
+    <div class="head">
+        <span class="num">18</span>
+        <h3>Inside the recorder — line by line</h3>
+        <span class="ar">/ داخل المُسجِّل — سطراً سطراً</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Read the actual hot-path method <code>onTelemetry()</code>.</p>
+
+    <pre><code>@KafkaListener(topics = "vehicle.telemetry", groupId = "blackbox-recorder")
+public void onTelemetry(Telemetry t) {
+    String key = "blackbox:" + t.getVehicleId();        // (1) the per-vehicle Redis key
+    String json = mapper.writeValueAsString(t);          // (2) frame as JSON
+
+    z.add(key, json, t.getTimestamp());                  // (3) ZADD with timestamp as score
+    long cutoff = t.getTimestamp() - (windowSeconds*1000L);
+    z.removeRangeByScore(key, NEG_INF, cutoff);           // (4) drop &gt;60s
+    redis.expire(key, Duration.ofMinutes(10));            // (5) safety net
+
+    redis.opsForGeo().add("vehicles:positions",           // (6) live GEO index
+            new Point(t.getLon(), t.getLat()), t.getVehicleId());
+
+    broadcaster.broadcast(... PositionEvent ...);         // (7) push to dashboard
+
+    if (t.isCrashFlag() || t.getAccelG() &lt;= -decelThreshold) {
+        handleCrash(t, key);                              // (8) rare-event branch
+    }
+}</code></pre>
+
+    <h4>What each line does</h4>
+    <ol>
+        <li>Build the per-vehicle key. Each vehicle has its own ZSET.</li>
+        <li>Serialize the frame to JSON (the value we'll store in Redis).</li>
+        <li>Add to the sorted set with timestamp as the score.</li>
+        <li>Trim anything older than 60 s — the rolling window.</li>
+        <li>Set a 10-minute key-level expiry as a safety net (if a vehicle stops emitting, Redis evicts the key automatically).</li>
+        <li>Update the fleet-wide GEO index for proximity queries.</li>
+        <li>Push a position event over WebSocket to all open dashboards.</li>
+        <li>If the frame looks like a crash, branch into <code>handleCrash()</code>.</li>
+    </ol>
+
+    <h4>handleCrash() — the sealing path</h4>
+    <pre><code>Set&lt;String&gt; raw = redis.zRange(key, 0, -1);   // (a) read entire window
+List&lt;Telemetry&gt; frames = parse(raw);
+String hash = sha256(serialize(frames));        // (b) the seal
+CrashRecord rec = build(...);
+crashRepo.save(rec);                             // (c) MongoDB
+kafka.send("vehicle.alerts", vehicleId, rec);    // (d) downstream
+broadcaster.broadcast(crashEvent);               // (e) dashboard</code></pre>
+
+    <p>Five operations after detection. Steps (a)+(b) are pure compute (~5 ms). (c) is the slowest at 10–50 ms. (d) and (e) are async fire-and-forget.</p>
+</section>
+
+<!-- LESSON 19 — SHA -->
+<section id="l19" class="lesson">
+    <div class="head">
+        <span class="num">19</span>
+        <h3>SHA-256 — the magic stamp</h3>
+        <span class="ar">/ SHA-256 — الختم السحري</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Understand what a hash actually is and why it makes the record tamper-proof.</p>
+
+    <div class="story">
+        <div class="lbl">Story · قصة</div>
+        Imagine you wrote a 1000-page contract. You shrink it through a magic machine that always outputs <b>exactly 64 characters</b>, no matter how big the input. <b>Change one comma in the contract → the 64 characters change completely.</b> You can't reverse the machine to recover the contract from those 64 characters. You can only run a contract through the machine and see what comes out.
+    </div>
+
+    <p>That magic machine is SHA-256. Properties:</p>
+    <ul>
+        <li><b>Fixed-size output:</b> always 256 bits = 64 hexadecimal characters.</li>
+        <li><b>Deterministic:</b> same input → same hash, every time, on any computer.</li>
+        <li><b>Avalanche:</b> change one bit → completely different hash.</li>
+        <li><b>One-way:</b> given the hash, you can't recover the input.</li>
+        <li><b>Collision-resistant:</b> finding two different inputs with the same hash would take longer than the age of the universe.</li>
+    </ul>
+
+    <h4>How we use it</h4>
+    <pre><code>byte[] bytes = mapper.writeValueAsBytes(frames);    // serialize 60 frames
+MessageDigest md = MessageDigest.getInstance("SHA-256");
+byte[] digest = md.digest(bytes);                    // 32 bytes
+String hash = HexFormat.of().formatHex(digest);      // 64 hex chars</code></pre>
+
+    <p>The hash is saved alongside the frames in MongoDB. Anyone — driver, insurance, court — can later:</p>
+    <ol>
+        <li>Take the <code>frames</code> array out of the document.</li>
+        <li>Re-serialize it the same way.</li>
+        <li>Run SHA-256.</li>
+        <li>Compare with the stored <code>hash</code>.</li>
+    </ol>
+    <p>If they match, the record has not been altered since the moment of sealing. If even <i>one byte</i> in <i>one frame</i> changed, the hashes would differ.</p>
+
+    <div class="callout success">
+        <span class="lbl">In short</span> The hash is the <b>signature of the truth</b>. The driver can't change his speed reading after the crash without breaking the hash.
+    </div>
+</section>
+
+
+<!-- =================== PART 7 — RUNNING IT =================== -->
+<div class="part">
+    <span class="badge">Part 7</span>
+    <h2>Running &amp; verifying <span style="color:var(--muted);font-weight:400;">/ التشغيل والتحقّق</span></h2>
+</div>
+
+<!-- LESSON 20 — DEMO FLOW -->
+<section id="l20" class="lesson">
+    <div class="head">
+        <span class="num">20</span>
+        <h3>Running the demo step by step</h3>
+        <span class="ar">/ تشغيل العرض خطوة خطوة</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Boot the system and trigger your first crash.</p>
+
+    <h4>1 · Start the infrastructure</h4>
+    <pre><code>cd blackbox
+docker-compose up -d   # starts Kafka, Redis, MongoDB, Kafka UI, Mongo Express, RedisInsight</code></pre>
+
+    <h4>2 · Run the Spring Boot app</h4>
+    <pre><code>./mvnw spring-boot:run
+# wait for "Started BlackBoxApplication"</code></pre>
+
+    <h4>3 · Open the dashboards</h4>
+    <ul>
+        <li><a href="http://localhost:8090">localhost:8090</a> — our dashboard with 8 vehicles drifting around Cairo.</li>
+        <li><a href="http://localhost:8082">localhost:8082</a> — Mongo Express. Open <code>fleet.crash_records</code>; it's empty.</li>
+        <li><a href="http://localhost:5540">localhost:5540</a> — RedisInsight. Look for keys matching <code>blackbox:V-*</code> — you'll see ZSETs filling up.</li>
+        <li><a href="http://localhost:8080">localhost:8080</a> — Kafka UI. Open the <code>vehicle.telemetry</code> topic and watch live messages.</li>
+    </ul>
+
+    <h4>4 · Trigger a crash</h4>
+    <p>Click the red <b>Crash</b> button next to <code>V-007</code> in the dashboard. Within ~1 second:</p>
+    <ul>
+        <li>The marker turns red on the map.</li>
+        <li>A modal pops with the SHA-256 hash, max deceleration, frame count, and the last 5 frames.</li>
+        <li>Mongo Express now shows <b>one document</b> in <code>fleet.crash_records</code>.</li>
+        <li>Kafka UI's <code>vehicle.alerts</code> topic now has <b>one message</b>.</li>
+    </ul>
+
+    <h4>5 · Replay the route</h4>
+    <p>Click <b>Show last 60s on map</b> in the modal. The pre-impact path is drawn in red over the map — that's the 60 frames stored in the sealed record.</p>
+
+    <h4>6 · Reset for another run</h4>
+    <p>Click the blue <b>Reset</b> button next to V-007. The vehicle is revived for the next demo. The crash record stays in MongoDB.</p>
+</section>
+
+<!-- LESSON 21 — ENDPOINTS -->
+<section id="l21" class="lesson">
+    <div class="head">
+        <span class="num">21</span>
+        <h3>Endpoints reference</h3>
+        <span class="ar">/ مرجع نقاط النهاية</span>
+    </div>
+
+    <div class="scroll-x">
+        <table>
+            <thead><tr><th>Endpoint</th><th>Method</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>/</code></td><td>GET</td><td>Dashboard</td></tr>
+                <tr><td><code>/flow.html</code></td><td>GET</td><td>This document</td></tr>
+                <tr><td><code>/api/sim/vehicles</code></td><td>GET</td><td>List simulated vehicles + current state</td></tr>
+                <tr><td><code>/api/sim/crash/{id}</code></td><td>POST</td><td>Inject crash on next tick</td></tr>
+                <tr><td><code>/api/sim/revive/{id}</code></td><td>POST</td><td>Revive a crashed vehicle</td></tr>
+                <tr><td><code>/api/incidents</code></td><td>GET</td><td>Last 20 sealed crashes</td></tr>
+                <tr><td><code>/api/incidents/{id}</code></td><td>GET</td><td>One specific crash record (with frames)</td></tr>
+                <tr><td><code>/ws/live</code></td><td>WS</td><td>Live position + crash event stream</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+
+<!-- =================== PART 8 — REAL WORLD =================== -->
+<div class="part">
+    <span class="badge">Part 8</span>
+    <h2>The real world <span style="color:var(--muted);font-weight:400;">/ الواقع العملي</span></h2>
+</div>
+
+<!-- LESSON 22 — FAILURE -->
+<section id="l22" class="lesson">
+    <div class="head">
+        <span class="num">22</span>
+        <h3>What if something breaks?</h3>
+        <span class="ar">/ ماذا لو تعطّل شيء؟</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Walk through the worst things that can happen and what we lose.</p>
+
+    <div class="scroll-x">
+        <table>
+            <thead><tr><th style="width: 22%;">What fails</th><th>What you lose</th><th>How it recovers</th></tr></thead>
+            <tbody>
+                <tr>
+                    <td><span class="pill orange">Recorder crashes</span></td>
+                    <td>In-flight WS broadcasts. <i>No</i> Kafka data loss.</td>
+                    <td>Restart. Kafka redelivers from the last committed offset. Redis still has the buffer.</td>
+                </tr>
+                <tr>
+                    <td><span class="pill red">Redis crashes</span></td>
+                    <td>The rolling buffer is gone.</td>
+                    <td>Recorder logs a warning if a crash happens during the empty window. Otherwise the ZSET refills within 60 s.</td>
+                </tr>
+                <tr>
+                    <td><span class="pill red">MongoDB crashes</span></td>
+                    <td>Cannot persist new records.</td>
+                    <td>Recorder retries; the alert still hits Kafka <code>vehicle.alerts</code> for downstream consumers.</td>
+                </tr>
+                <tr>
+                    <td><span class="pill purple">Kafka broker down</span></td>
+                    <td>Producers buffer in memory; if buffer fills, frames drop.</td>
+                    <td>With multi-broker replication: zero loss. Single broker (POC): up to <code>buffer.memory</code> in flight.</td>
+                </tr>
+                <tr>
+                    <td><span class="pill blue">Dashboard disconnects</span></td>
+                    <td>Live updates only.</td>
+                    <td>Auto-reconnect; fetch last 20 incidents via <code>GET /api/incidents</code>.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="callout warn">
+        <span class="lbl">Known limitation</span> The recorder doesn't deduplicate crash events. If the same crash frame is redelivered (recorder restart before commit), you get two <code>CrashRecord</code> documents with different IDs but identical hashes. Production fix: upsert by <code>(vehicleId, crashTimestamp)</code> or use SHA-256 as <code>_id</code>.
+    </div>
+</section>
+
+<!-- LESSON 23 — PERFORMANCE -->
+<section id="l23" class="lesson">
+    <div class="head">
+        <span class="num">23</span>
+        <h3>How fast and how big?</h3>
+        <span class="ar">/ ما السرعة وما الحجم؟</span>
+    </div>
+
+    <div class="scroll-x">
+        <table>
+            <thead><tr><th>Dimension</th><th>POC (8 vehicles)</th><th>Fleet (10 000 vehicles)</th><th>Bottleneck</th></tr></thead>
+            <tbody>
+                <tr><td>Kafka write rate</td><td>8 msg/s</td><td>10 000 msg/s</td><td>Far below single-broker limits.</td></tr>
+                <tr><td>Recorder CPU</td><td>negligible</td><td>1–2 cores</td><td>JSON ser/deser.</td></tr>
+                <tr><td>Redis memory</td><td>≈ 8 KB</td><td>≈ 12–15 MB</td><td>~60 frames × ~250 B per vehicle.</td></tr>
+                <tr><td>Mongo writes</td><td>0–1 / day</td><td>10–100 / day</td><td>Crashes are rare; cost per record, not per rate.</td></tr>
+                <tr><td>Dashboard fan-out</td><td>1–10 viewers</td><td>tens to hundreds</td><td>WS broadcast on the recorder JVM.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="callout muted">
+        <span class="lbl">How to scale</span> Add partitions to <code>vehicle.telemetry</code>; run more recorder instances in the same consumer group. Kafka rebalances partitions automatically. Redis and Mongo are shared infrastructure.
+    </div>
+</section>
+
+<!-- LESSON 24 — MERKLE -->
+<section id="l24" class="lesson">
+    <div class="head">
+        <span class="num">24</span>
+        <h3>Forensic integrity — chaining hashes</h3>
+        <span class="ar">/ سلامة الأدلة — تسلسل البصمات</span>
+    </div>
+    <p class="goal"><b>Goal:</b> Understand how to extend single-record sealing into "no one tampered with the database itself".</p>
+
+    <div class="story">
+        <div class="lbl">Story · قصة</div>
+        Imagine each kid in class signs their photo. The teacher then signs over <i>all</i> the kids' signatures. The principal signs over <i>all</i> the teachers' signatures. To fake even one kid's photo, you'd need to fake every signature up the chain — and convince every parent who already has a copy of the principal's signature to swap their copy. Practically impossible.
+    </div>
+
+    <p>That structure is called a <b>Merkle tree</b>. Applied to our database:</p>
+
+    <pre><code>day_root = MerkleRoot(  hash_record_1, hash_record_2, ..., hash_record_n  )
+final    = SHA-256(  day_root || previous_day_root  )
+publish(final) → public timestamp service / internal log / blockchain</code></pre>
+
+    <p>Each day's <code>final</code> is published externally. To forge any record from day <i>D</i>, an attacker would need to recompute every Merkle root from day <i>D</i> to today and replace <b>every</b> external published copy. <i>Court-grade tamper-evidence.</i></p>
+</section>
+
+<!-- LESSON 25 — PRODUCTION -->
+<section id="l25" class="lesson">
+    <div class="head">
+        <span class="num">25</span>
+        <h3>Path to production</h3>
+        <span class="ar">/ الطريق إلى الإنتاج</span>
+    </div>
+    <p class="goal"><b>Goal:</b> See what changes (and what stays) when this leaves the demo.</p>
+
+    <table>
+        <thead><tr><th style="width: 28%;">Concern</th><th>What to do</th></tr></thead>
+        <tbody>
+            <tr><td>Real vehicles</td><td>Replace simulator with OBD-II / GPS gateway publishing the same Telemetry shape to <code>vehicle.telemetry</code>. <b>Zero recorder changes.</b></td></tr>
+            <tr><td>Schema evolution</td><td>Add Schema Registry (Avro / Protobuf) so old consumers don't break when new fields are added.</td></tr>
+            <tr><td>Security</td><td>Kafka SASL/SCRAM + TLS. MongoDB RBAC + auditing. Redis ACL. mTLS between services.</td></tr>
+            <tr><td>Retention</td><td>Mongo TTL or archival per legal rules. Kafka retention sized to desired replay horizon.</td></tr>
+            <tr><td>Tamper evidence</td><td>Daily Merkle root published externally (Lesson 24).</td></tr>
+            <tr><td>Observability</td><td>Micrometer → Prometheus, structured logs to Loki, alerts on consumer lag, Redis memory, Mongo write failures.</td></tr>
+            <tr><td>Deduplication</td><td>Upsert by <code>(vehicleId, crashTimestamp)</code> or use SHA-256 as <code>_id</code>.</td></tr>
+            <tr><td>Scale-out</td><td>Add Kafka partitions; run more recorder instances in the same consumer group. Move WS fan-out to a dedicated gateway.</td></tr>
+        </tbody>
+    </table>
+
+    <div class="callout success">
+        <span class="lbl">You made it</span> If you read every lesson here you now understand the business reason, the architecture, every component, the data flow, the code, and the path to production. <b>Zero to hero.</b>
+    </div>
+    <div class="callout success" style="direction:rtl;">
+        <span class="lbl">وصلت!</span> إذا قرأت كل الدروس فأنت الآن تفهم السبب التجاري، البنية المعمارية، كل المكوّنات، تدفق البيانات، الكود، والطريق إلى الإنتاج. <b>من الصفر إلى الاحتراف.</b>
+    </div>
+</section>
+
+</main>
+
+<script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({
+        startOnLoad: true,
+        theme: "dark",
+        themeVariables: {
+            background: "#161b22",
+            primaryColor: "#1c2229",
+            primaryTextColor: "#e6edf3",
+            primaryBorderColor: "#30363d",
+            lineColor: "#58a6ff",
+            secondaryColor: "#21262d",
+            tertiaryColor: "#161b22",
+            clusterBkg: "#0e131a",
+            clusterBorder: "#30363d",
+            edgeLabelBackground: "#161b22",
+            fontFamily: "-apple-system, Segoe UI, Roboto, sans-serif",
+            fontSize: "14px"
+        },
+        flowchart: { curve: "basis", padding: 18, nodeSpacing: 45, rankSpacing: 55, useMaxWidth: true, htmlLabels: true },
+        sequence: { actorMargin: 55, messageMargin: 38, boxMargin: 10, noteMargin: 10, mirrorActors: false, useMaxWidth: true },
+        state: { useMaxWidth: true, nodeSpacing: 45, rankSpacing: 55 }
+    });
+</script>
+
+</body>
+</html>

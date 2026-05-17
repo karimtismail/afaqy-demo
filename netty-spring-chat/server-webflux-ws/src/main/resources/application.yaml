@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: webflux-chat-server
+
+server:
+  port: 8081
+
+chat:
+  websocket:
+    path: /chat

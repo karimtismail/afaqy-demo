@@ -1,0 +1,31 @@
+server:
+  port: 8081
+spring:
+  application:
+    name: OrderDemo
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+        linger.ms: 10
+        compression.type: lz4
+
+    consumer:
+      group-id: order-service-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      properties:
+        spring.json.trusted.packages: "com.poc.orderdemo"
+        max.poll.records: 250
+
+    listener:
+      ack-mode: MANUAL_IMMEDIATE  # or BATCH, RECORD
+      concurrency: 3              # 3 consumer threads

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Vehicle Black Box — Live Fleet</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: -apple-system, Segoe UI, Roboto, sans-serif; background: #0d1117; color: #e6edf3; }
+        header { padding: 12px 20px; background: #161b22; border-bottom: 1px solid #30363d; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+        header .status { font-size: 12px; color: #7d8590; }
+        header .status.live::before { content: "● "; color: #3fb950; }
+        .layout { display: grid; grid-template-columns: 1fr 360px; height: calc(100vh - 53px - 71px); }
+        #map { width: 100%; height: 100%; background: #0d1117; }
+        .leaflet-container { background: #0d1117; }
+        aside { background: #161b22; border-left: 1px solid #30363d; overflow-y: auto; }
+        aside h2 { margin: 0; padding: 12px 16px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; color: #7d8590; border-bottom: 1px solid #30363d; }
+        .vehicle { padding: 10px 16px; border-bottom: 1px solid #21262d; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .vehicle .meta { font-size: 12px; color: #7d8590; }
+        .vehicle .id { font-weight: 600; color: #e6edf3; }
+        .vehicle.crashed { background: #3d1318; }
+        .vehicle.crashed .id { color: #ff7b72; }
+        button { background: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+        button:hover { background: #30363d; border-color: #8b949e; }
+        button.crash { background: #da3633; border-color: #da3633; color: #fff; }
+        button.crash:hover { background: #b62524; }
+        button.reset { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+        button.reset:hover { background: #1158c7; }
+        .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #161b22; border: 1px solid #30363d; padding: 10px 16px; border-radius: 8px; font-size: 13px; z-index: 2000; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+        .alerts { padding: 8px 16px; }
+        .alert { background: #3d1318; border-left: 3px solid #ff7b72; padding: 8px 10px; margin-bottom: 8px; font-size: 12px; cursor: pointer; }
+        .alert b { color: #ff7b72; }
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 1000; }
+        .modal.show { display: flex; }
+        .modal-content { background: #161b22; border: 1px solid #30363d; border-radius: 8px; width: 720px; max-width: 90vw; max-height: 85vh; overflow: auto; padding: 20px; }
+        .modal h3 { margin: 0 0 12px; color: #ff7b72; }
+        .modal pre { background: #0d1117; padding: 10px; border-radius: 6px; font-size: 11px; overflow-x: auto; max-height: 200px; }
+        .kv { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; font-size: 13px; margin: 12px 0; }
+        .kv span:nth-child(odd) { color: #7d8590; }
+        .vehicle-marker { background: #58a6ff; border: 2px solid #fff; border-radius: 50%; width: 14px; height: 14px; box-shadow: 0 0 8px rgba(88,166,255,0.6); }
+        .vehicle-marker.crashed { background: #ff7b72; box-shadow: 0 0 16px rgba(255,123,114,0.8); }
+        .metrics-bar { display: flex; gap: 12px; padding: 10px 20px; background: #0d1117; border-bottom: 1px solid #30363d; }
+        .metric { flex: 1; background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
+        .metric .label { font-size: 10px; color: #7d8590; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+        .metric .value { font-size: 22px; color: #79c0ff; font-weight: 700; font-family: Consolas, monospace; }
+        .metric .value.green { color: #3fb950; }
+        .metric .value.orange { color: #ffa657; }
+        .replay-overlay { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(13,17,23,0.9); border: 1px solid #ff7b72; padding: 8px 16px; border-radius: 8px; color: #ff7b72; font-family: Consolas, monospace; font-size: 14px; font-weight: 700; z-index: 999; box-shadow: 0 4px 12px rgba(0,0,0,0.6); display: none; }
+        .replay-overlay.show { display: block; }
+        .replay-overlay.impact { color: #fff; background: #da3633; border-color: #fff; animation: flash 0.5s 2; }
+        @keyframes flash { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .replay-marker { background: #ff7b72; border: 3px solid #fff; border-radius: 50%; width: 20px; height: 20px; box-shadow: 0 0 16px rgba(255,123,114,0.9); }
+        .toolbar { display: flex; gap: 8px; padding: 10px 16px; background: #0d1117; border-bottom: 1px solid #30363d; }
+        .toolbar button { flex: 1; padding: 8px 10px; font-size: 12px; }
+        .toolbar button.scenario { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+        .toolbar button.scenario:hover { background: #1158c7; }
+        .toolbar button.cascade { background: #ffa657; border-color: #ffa657; color: #0d1117; font-weight: 700; }
+        .toolbar button.cascade:hover { background: #f59530; }
+        .toolbar button.reset-all { background: #3fb950; border-color: #3fb950; color: #0d1117; font-weight: 700; }
+        .toolbar button.reset-all:hover { background: #339d44; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>🛰️ Vehicle Black Box — Crash Reconstruction Demo</h1>
+    <span class="status" id="status">connecting…</span>
+</header>
+<div class="metrics-bar">
+    <div class="metric"><div class="label">Kafka throughput</div><div class="value" id="m-throughput">— msg/s</div></div>
+    <div class="metric"><div class="label">Crashes sealed</div><div class="value green" id="m-crashes">0</div></div>
+    <div class="metric"><div class="label">End-to-end latency</div><div class="value orange" id="m-latency">— ms</div></div>
+</div>
+<div class="layout">
+    <div style="position: relative;">
+        <div id="map"></div>
+        <div class="replay-overlay" id="replay-overlay"></div>
+    </div>
+    <aside>
+        <h2>Vehicles</h2>
+        <div class="toolbar">
+            <button class="scenario" onclick="scenarioSingle()">Single crash</button>
+            <button class="cascade" onclick="scenarioCascade()">Cascade ×3</button>
+            <button class="reset-all" onclick="resetAll()">Reset all</button>
+        </div>
+        <div id="vehicles"></div>
+        <h2>Crash alerts</h2>
+        <div class="alerts" id="alerts"><div style="color:#7d8590;font-size:12px;">No incidents yet — click "Crash" on any vehicle.</div></div>
+    </aside>
+</div>
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+    <div class="modal-content" id="modal-content"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+const map = L.map('map', { zoomControl: true, attributionControl: false }).setView([30.0444, 31.2357], 12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+
+const markers = {};
+const trails = {};
+const vehicleEls = {};
+let replayLayer = null;
+
+function vehicleRow(id) {
+    let el = vehicleEls[id];
+    if (el) return el;
+    el = document.createElement('div');
+    el.className = 'vehicle';
+    el.innerHTML = `
+        <div>
+            <div class="id">${id}</div>
+            <div class="meta">—</div>
+        </div>
+        <button class="action crash" onclick="injectCrash('${id}')">Crash</button>`;
+    document.getElementById('vehicles').appendChild(el);
+    vehicleEls[id] = el;
+    return el;
+}
+
+async function injectCrash(id) {
+    const r = await fetch(`/api/sim/crash/${id}`, { method: 'POST' });
+    if (r.status === 409) {
+        const body = await r.json();
+        toast(`${id}: ${body.error}`);
+    }
+}
+
+async function resetVehicle(id) {
+    const r = await fetch(`/api/sim/reset/${id}`, { method: 'POST' });
+    if (r.ok) toast(`${id}: revived`);
+    else toast(`${id}: cannot revive`);
+}
+
+function setRowState(row, id, crashed) {
+    const btn = row.querySelector('.action');
+    if (crashed) {
+        row.classList.add('crashed');
+        btn.classList.remove('crash');
+        btn.classList.add('reset');
+        btn.textContent = 'Reset';
+        btn.setAttribute('onclick', `resetVehicle('${id}')`);
+    } else {
+        row.classList.remove('crashed');
+        btn.classList.add('crash');
+        btn.classList.remove('reset');
+        btn.textContent = 'Crash';
+        btn.setAttribute('onclick', `injectCrash('${id}')`);
+    }
+}
+
+function onPosition(p) {
+    const row = vehicleRow(p.vehicleId);
+    const crashed = (p.ignitionOn === false) || p.crashFlag;
+    row.querySelector('.meta').textContent = crashed
+        ? `STOPPED · last fuel ${p.fuelPct.toFixed(1)}%`
+        : `${p.speedKmh.toFixed(0)} km/h · ${p.headingDeg.toFixed(0)}° · fuel ${p.fuelPct.toFixed(1)}%`;
+    setRowState(row, p.vehicleId, crashed);
+
+    const latlng = [p.lat, p.lon];
+    if (markers[p.vehicleId]) {
+        markers[p.vehicleId].setLatLng(latlng);
+    } else {
+        const icon = L.divIcon({ className: '', html: `<div class="vehicle-marker"></div>`, iconSize: [14, 14] });
+        markers[p.vehicleId] = L.marker(latlng, { icon }).addTo(map).bindTooltip(p.vehicleId);
+        trails[p.vehicleId] = L.polyline([latlng], { color: '#58a6ff', weight: 2, opacity: 0.4 }).addTo(map);
+    }
+    const markerEl = markers[p.vehicleId].getElement().querySelector('.vehicle-marker');
+    markerEl.classList.toggle('crashed', crashed);
+
+    if (!crashed) {
+        const trail = trails[p.vehicleId].getLatLngs();
+        trail.push(latlng);
+        if (trail.length > 60) trail.shift();
+        trails[p.vehicleId].setLatLngs(trail);
+    }
+}
+
+function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2500);
+}
+
+function onCrash(c) {
+    const a = document.createElement('div');
+    a.className = 'alert';
+    const t = new Date(c.crashTimestamp).toLocaleTimeString();
+    a.innerHTML = `<b>💥 ${c.vehicleId}</b> @ ${t}<br>peak ${c.maxDecelG.toFixed(2)}G · ${c.frameCount} frames sealed`;
+    a.onclick = () => showCrash(c);
+    const alerts = document.getElementById('alerts');
+    if (alerts.firstChild && alerts.firstChild.style && alerts.firstChild.style.color === 'rgb(125, 133, 144)') {
+        alerts.innerHTML = '';
+    }
+    alerts.prepend(a);
+    showCrash(c);
+}
+
+function showCrash(c) {
+    const t = new Date(c.crashTimestamp).toLocaleString();
+    document.getElementById('modal-content').innerHTML = `
+        <h3>💥 Black box recovered: ${c.vehicleId}</h3>
+        <div class="kv">
+            <span>Crash ID</span><span>${c.crashId}</span>
+            <span>Time</span><span>${t}</span>
+            <span>Location</span><span>${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}</span>
+            <span>Peak deceleration</span><span>${c.maxDecelG.toFixed(2)} G</span>
+            <span>Frames sealed</span><span>${c.frameCount}</span>
+            <span>Forensic hash</span><span style="font-family:monospace;font-size:11px">${c.hash}</span>
+        </div>
+        <p style="color:#7d8590;font-size:12px">Last ${c.frameCount} seconds of telemetry, hashed and stored immutably in MongoDB.</p>
+        <button onclick="closeModal()">Close</button>
+        <button onclick="replayOnMap()" style="margin-left:8px">Show last 60s on map</button>
+        <pre id="frame-pre">${JSON.stringify(c.frames.slice(-5), null, 2)}</pre>`;
+    document.getElementById('modal').classList.add('show');
+
+    if (replayLayer) map.removeLayer(replayLayer);
+    const path = c.frames.map(f => [f.lat, f.lon]);
+    window.__lastReplay = path;
+}
+
+let replayMarker = null;
+let replayTrail = null;
+let replayInterval = null;
+
+function replayOnMap() {
+    if (!window.__lastReplay) return;
+    const path = window.__lastReplay;
+    if (path.length === 0) return;
+
+    // Clean up any previous replay
+    if (replayLayer) { map.removeLayer(replayLayer); replayLayer = null; }
+    if (replayMarker) { map.removeLayer(replayMarker); replayMarker = null; }
+    if (replayTrail) { map.removeLayer(replayTrail); replayTrail = null; }
+    if (replayInterval) { clearInterval(replayInterval); replayInterval = null; }
+    closeModal();
+
+    // Fit map to the trajectory bounds
+    const bounds = L.latLngBounds(path);
+    map.fitBounds(bounds, { padding: [60, 60] });
+
+    // Trail polyline (grows as the marker advances)
+    replayTrail = L.polyline([], { color: '#ff7b72', weight: 4, opacity: 0.85 }).addTo(map);
+
+    // Animated marker
+    const icon = L.divIcon({ className: '', html: `<div class="replay-marker"></div>`, iconSize: [20, 20] });
+    replayMarker = L.marker(path[0], { icon }).addTo(map);
+
+    // Overlay countdown
+    const overlay = document.getElementById('replay-overlay');
+    overlay.classList.remove('impact');
+    overlay.classList.add('show');
+
+    // 60 frames replayed in ~6 seconds = 100ms per frame (10× real-time)
+    let i = 0;
+    const total = path.length;
+    const stepMs = 100;
+    replayInterval = setInterval(() => {
+        if (i >= total) {
+            clearInterval(replayInterval);
+            replayInterval = null;
+            overlay.textContent = '💥 IMPACT';
+            overlay.classList.add('impact');
+            setTimeout(() => overlay.classList.remove('show'), 3500);
+            return;
+        }
+        const pt = path[i];
+        replayMarker.setLatLng(pt);
+        const trail = replayTrail.getLatLngs();
+        trail.push(pt);
+        replayTrail.setLatLngs(trail);
+        const secondsBeforeImpact = total - 1 - i;
+        overlay.textContent = secondsBeforeImpact > 0
+            ? `T-${secondsBeforeImpact.toString().padStart(2, '0')}s · approaching impact`
+            : '💥 IMPACT';
+        i++;
+    }, stepMs);
+}
+
+function closeModal() {
+    document.getElementById('modal').classList.remove('show');
+}
+
+function connect() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(`${proto}//${location.host}/ws/live`);
+    ws.onopen = () => {
+        document.getElementById('status').textContent = 'live';
+        document.getElementById('status').classList.add('live');
+    };
+    ws.onclose = () => {
+        document.getElementById('status').textContent = 'disconnected — retrying';
+        document.getElementById('status').classList.remove('live');
+        setTimeout(connect, 2000);
+    };
+    ws.onmessage = (ev) => {
+        const m = JSON.parse(ev.data);
+        if (m.type === 'position') onPosition(m);
+        else if (m.type === 'crash') onCrash(m);
+    };
+}
+connect();
+
+async function refreshMetrics() {
+    try {
+        const r = await fetch('/api/metrics');
+        if (!r.ok) return;
+        const m = await r.json();
+        document.getElementById('m-throughput').textContent = `${m.messagesPerSec.toFixed(1)} msg/s`;
+        document.getElementById('m-crashes').textContent = m.crashesSealed;
+        document.getElementById('m-latency').textContent = `${m.avgLatencyMs.toFixed(0)} ms`;
+    } catch (_) { /* ignore transient fetch errors */ }
+}
+setInterval(refreshMetrics, 1000);
+refreshMetrics();
+
+async function scenarioSingle() {
+    const r = await fetch('/api/sim/scenario/single', { method: 'POST' });
+    if (r.ok) {
+        const body = await r.json();
+        toast(`Single crash → ${body.vehicleId}`);
+    } else {
+        const body = await r.json().catch(() => ({error: 'unknown'}));
+        toast(`Cannot run scenario: ${body.error}`);
+    }
+}
+
+async function scenarioCascade() {
+    const r = await fetch('/api/sim/scenario/cascade', { method: 'POST' });
+    if (r.ok) toast('Cascade scheduled — 3 crashes over 10 seconds');
+    else toast('Cascade failed');
+}
+
+async function resetAll() {
+    const r = await fetch('/api/sim/reset-all', { method: 'POST' });
+    if (r.ok) {
+        const body = await r.json();
+        toast(`Revived ${body.revived} vehicles`);
+    }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Apache Kafka — A Visual Introduction</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --panel: #161b22;
+            --panel-2: #1c2229;
+            --border: #30363d;
+            --text: #e6edf3;
+            --muted: #7d8590;
+            --accent: #58a6ff;
+            --accent-2: #79c0ff;
+            --green: #3fb950;
+            --red: #ff7b72;
+            --orange: #ffa657;
+            --purple: #d2a8ff;
+            --yellow: #f0c674;
+        }
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0; padding: 0;
+            background: var(--bg); color: var(--text);
+            font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow: hidden;
+            height: 100vh; width: 100vw;
+        }
+        code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            background: #1c2229;
+            border: 1px solid #30363d;
+            padding: 1px 8px; border-radius: 4px;
+            font-size: 0.85em;
+            color: var(--accent-2);
+        }
+        pre {
+            background: #0b0f14; border: 1px solid var(--border);
+            padding: 16px 20px; border-radius: 10px;
+            font-size: clamp(14px, 1.6vw, 18px);
+            line-height: 1.55; text-align: left;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            max-width: 90%; margin: 0 auto;
+            overflow: auto;
+        }
+
+        /* ---- Slide deck ---- */
+        .deck {
+            position: fixed; inset: 0;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .slide {
+            position: absolute; inset: 0;
+            display: none;
+            flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 5vh 6vw;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .slide.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .slide h1 {
+            font-size: clamp(36px, 5.5vw, 78px);
+            font-weight: 800;
+            line-height: 1.05;
+            margin: 0;
+            background: linear-gradient(135deg, #58a6ff 0%, #79c0ff 50%, #d2a8ff 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -1px;
+        }
+        .slide h2 {
+            font-size: clamp(28px, 4vw, 56px);
+            font-weight: 700;
+            margin: 0 0 18px;
+            line-height: 1.1;
+        }
+        .slide h3 {
+            font-size: clamp(20px, 2.4vw, 32px);
+            font-weight: 600;
+            margin: 0 0 16px;
+            color: var(--accent-2);
+        }
+        .slide p {
+            font-size: clamp(18px, 2vw, 26px);
+            line-height: 1.55;
+            color: var(--muted);
+            margin: 8px 0;
+            max-width: 85%;
+        }
+        .slide .lede {
+            font-size: clamp(20px, 2.4vw, 32px);
+            color: var(--text);
+            max-width: 80%;
+            margin: 14px auto 0;
+            font-weight: 500;
+        }
+        .slide .kicker {
+            font-size: clamp(11px, 1.2vw, 14px);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--accent);
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+        .slide ul {
+            text-align: left;
+            list-style: none; padding: 0; margin: 0;
+            font-size: clamp(18px, 2.1vw, 28px);
+            max-width: 80%;
+        }
+        .slide ul li {
+            margin: 12px 0;
+            padding-left: 36px;
+            position: relative;
+            color: var(--text);
+            line-height: 1.4;
+        }
+        .slide ul li::before {
+            content: "▸";
+            color: var(--accent);
+            position: absolute;
+            left: 8px; top: 0;
+            font-size: 1em;
+            font-weight: 700;
+        }
+        .slide ul li b { color: var(--accent-2); }
+        .slide ul.checks li::before { content: "✓"; color: var(--green); }
+        .slide ul.crosses li::before { content: "✗"; color: var(--red); }
+
+        /* ---- Title slide ---- */
+        .slide.title h1 { font-size: clamp(48px, 8vw, 110px); }
+        .slide.title .sub {
+            font-size: clamp(20px, 2.4vw, 32px);
+            color: var(--muted); margin-top: 18px;
+            font-weight: 400;
+            max-width: 70%;
+        }
+        .slide.title .meta {
+            position: absolute; bottom: 6vh;
+            font-size: clamp(11px, 1vw, 14px);
+            color: var(--muted);
+            letter-spacing: 2px; text-transform: uppercase;
+        }
+
+        /* ---- Two-column layout ---- */
+        .two-col {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: clamp(20px, 3vw, 60px);
+            width: 90%; max-width: 1300px;
+            margin-top: 18px;
+            text-align: left;
+        }
+        .two-col .col {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: clamp(16px, 2vw, 28px);
+        }
+        .two-col .col .label {
+            font-size: clamp(11px, 1vw, 13px);
+            letter-spacing: 2px; text-transform: uppercase;
+            font-weight: 700; margin-bottom: 10px;
+        }
+        .two-col .col.bad .label { color: var(--red); }
+        .two-col .col.good .label { color: var(--green); }
+        .two-col .col p { font-size: clamp(14px, 1.5vw, 20px); margin: 4px 0; max-width: 100%; }
+
+        /* ---- Stat tiles ---- */
+        .stats {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            width: 90%; max-width: 1200px;
+            margin-top: 24px;
+        }
+        .stat {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px 24px;
+        }
+        .stat .v {
+            font-size: clamp(28px, 3.6vw, 50px);
+            font-weight: 800;
+            background: linear-gradient(135deg, #58a6ff 0%, #79c0ff 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+        }
+        .stat .l {
+            font-size: clamp(11px, 1.2vw, 14px);
+            color: var(--muted);
+            margin-top: 6px; text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        /* ---- Pills ---- */
+        .pills { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 18px; }
+        .pill {
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 999px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            font-size: clamp(14px, 1.5vw, 20px);
+            font-weight: 600;
+        }
+        .pill.blue   { border-color: rgba(88,166,255,0.5); color: var(--accent); }
+        .pill.purple { border-color: rgba(210,168,255,0.5); color: var(--purple); }
+        .pill.green  { border-color: rgba(63,185,80,0.5); color: var(--green); }
+        .pill.orange { border-color: rgba(255,166,87,0.5); color: var(--orange); }
+        .pill.red    { border-color: rgba(255,123,114,0.5); color: var(--red); }
+        .pill.yellow { border-color: rgba(240,198,116,0.5); color: var(--yellow); }
+
+        /* ---- Diagrams ---- */
+        .diagram-box {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: clamp(16px, 2.5vw, 32px);
+            width: 90%; max-width: 1200px;
+            margin-top: 12px;
+            display: flex; justify-content: center;
+            min-height: 300px;
+        }
+        .mermaid { width: 100%; text-align: center; }
+        .mermaid svg { max-width: 100%; height: auto; }
+
+        /* ---- Big quote ---- */
+        .quote {
+            font-size: clamp(22px, 3vw, 40px);
+            font-style: italic;
+            font-weight: 500;
+            color: var(--text);
+            max-width: 80%;
+            line-height: 1.4;
+        }
+        .quote::before { content: "\201C"; color: var(--accent); font-size: 1.4em; vertical-align: -0.2em; margin-right: 6px; }
+        .quote::after { content: "\201D"; color: var(--accent); font-size: 1.4em; vertical-align: -0.2em; margin-left: 6px; }
+        .quote-author {
+            font-size: clamp(14px, 1.4vw, 18px);
+            color: var(--muted);
+            margin-top: 18px; font-style: normal;
+        }
+
+        /* ---- HUD ---- */
+        .hud {
+            position: fixed; z-index: 100;
+            font-size: 12px; color: var(--muted);
+            letter-spacing: 1px;
+            user-select: none;
+        }
+        .hud.bottom-right { right: 20px; bottom: 16px; }
+        .hud.bottom-left  { left: 20px;  bottom: 16px; }
+        .hud.top-right    { right: 20px; top: 14px; }
+        .hud kbd {
+            background: var(--panel); border: 1px solid var(--border);
+            padding: 2px 8px; border-radius: 4px;
+            font-family: ui-monospace, SFMono-Regular, monospace;
+            color: var(--text); font-size: 11px;
+        }
+
+        /* progress bar */
+        .progress {
+            position: fixed; left: 0; top: 0; height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--purple));
+            transition: width 0.3s ease; z-index: 100;
+        }
+
+        /* nav arrows */
+        .navbtn {
+            position: fixed; z-index: 100;
+            top: 50%; transform: translateY(-50%);
+            background: rgba(22,27,34,0.6);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            width: 44px; height: 44px; border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            transition: opacity 0.2s, color 0.2s;
+            opacity: 0.4;
+        }
+        .navbtn:hover { opacity: 1; color: var(--text); }
+        .navbtn.prev { left: 16px; }
+        .navbtn.next { right: 16px; }
+
+        /* table for tech compare */
+        .compare {
+            width: 90%; max-width: 1100px;
+            border-collapse: collapse;
+            font-size: clamp(14px, 1.5vw, 20px);
+            margin-top: 14px;
+        }
+        .compare th, .compare td {
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            text-align: left;
+        }
+        .compare thead th {
+            background: var(--panel-2);
+            color: var(--muted); font-size: 0.8em;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .compare tbody tr { background: var(--panel); }
+        .compare td:first-child { font-weight: 600; color: var(--accent-2); }
+
+        @media print {
+            html, body { overflow: visible; height: auto; }
+            .deck { position: static; display: block; }
+            .slide {
+                position: relative; inset: auto;
+                display: flex !important;
+                opacity: 1 !important;
+                page-break-after: always;
+                width: 100vw; height: 100vh;
+            }
+            .hud, .navbtn, .progress { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+<button class="navbtn prev" onclick="prev()" aria-label="Previous">‹</button>
+<button class="navbtn next" onclick="next()" aria-label="Next">›</button>
+
+<div class="hud top-right">Press <kbd>F</kbd> for fullscreen · <kbd>P</kbd> to print</div>
+<div class="hud bottom-left">Apache Kafka · A Visual Introduction</div>
+<div class="hud bottom-right"><span id="counter">1 / 23</span></div>
+
+<div class="deck" id="deck">
+
+<!-- ============== 1 · TITLE ============== -->
+<section class="slide title active">
+    <div class="kicker">A Visual Introduction</div>
+    <h1>Apache Kafka</h1>
+    <p class="sub">The distributed log that quietly powers Netflix, Uber, LinkedIn, Airbnb, and most of the modern internet.</p>
+    <div class="meta">Use ← → to navigate</div>
+</section>
+
+<!-- ============== 2 · WHAT IS IT ============== -->
+<section class="slide">
+    <div class="kicker">Slide 02 · The 30-second answer</div>
+    <h2>What is Kafka?</h2>
+    <p class="quote">A distributed, durable, high-throughput append-only log of messages.</p>
+    <p class="lede" style="margin-top:36px;">Producers write. Consumers read. Neither knows the other.</p>
+</section>
+
+<!-- ============== 3 · POST OFFICE ANALOGY ============== -->
+<section class="slide">
+    <div class="kicker">Slide 03 · Analogy</div>
+    <h2>Think of a giant post office</h2>
+    <ul>
+        <li>Anyone can <b>drop a letter</b> into a labelled mailbox</li>
+        <li>Anyone can <b>come read</b> from that mailbox — even letters from yesterday</li>
+        <li>The post office <b>never throws letters away</b> until you say so</li>
+        <li>Many readers can read the <b>same</b> mailbox without disturbing each other</li>
+    </ul>
+</section>
+
+<!-- ============== 4 · THE PROBLEM ============== -->
+<section class="slide">
+    <div class="kicker">Slide 04 · The problem Kafka solves</div>
+    <h2>Without it: spaghetti integrations</h2>
+    <div class="two-col">
+        <div class="col bad">
+            <div class="label">Before · point-to-point</div>
+            <p>5 services × 5 consumers = <b>25 connections</b>.</p>
+            <p>Add one new consumer → wire it up to every producer.</p>
+            <p>Replay old data? Too bad — already gone.</p>
+        </div>
+        <div class="col good">
+            <div class="label">After · pub/sub on Kafka</div>
+            <p>Everyone writes to / reads from <b>one cluster</b>.</p>
+            <p>Add a new consumer → just subscribe. Zero changes elsewhere.</p>
+            <p>Replay anything → just rewind the offset.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ============== 5 · BRIEF HISTORY ============== -->
+<section class="slide">
+    <div class="kicker">Slide 05 · Where it came from</div>
+    <h2>A short history</h2>
+    <ul>
+        <li><b>2010</b> — Born inside LinkedIn. Jay Kreps and team needed unified log infrastructure.</li>
+        <li><b>2011</b> — Open-sourced.</li>
+        <li><b>2012</b> — Apache Top-Level Project.</li>
+        <li><b>Today</b> — Used by 80%+ of Fortune 100. Backbone of Netflix events, Uber rides, Airbnb logs, banking pipelines, IoT fleets.</li>
+    </ul>
+</section>
+
+<!-- ============== 6 · CORE WORDS ============== -->
+<section class="slide">
+    <div class="kicker">Slide 06 · The five words to remember</div>
+    <h2>The whole vocabulary</h2>
+    <div class="pills">
+        <span class="pill blue">Topic</span>
+        <span class="pill purple">Partition</span>
+        <span class="pill green">Producer</span>
+        <span class="pill orange">Consumer</span>
+        <span class="pill yellow">Broker</span>
+    </div>
+    <p class="lede" style="margin-top:32px;">If you understand these five words, you understand 90% of Kafka.</p>
+</section>
+
+<!-- ============== 7 · TOPIC ============== -->
+<section class="slide">
+    <div class="kicker">Slide 07 · Topic</div>
+    <h2>Topic = a named stream</h2>
+    <ul>
+        <li>One topic per <b>kind of event</b> in your business</li>
+        <li>Examples: <code>payments</code>, <code>clicks</code>, <code>vehicle.telemetry</code></li>
+        <li>Topics are <b>append-only</b> — you write to the end, never modify the middle</li>
+        <li>Messages stay until retention expires (hours, days, or forever)</li>
+    </ul>
+</section>
+
+<!-- ============== 8 · PARTITION ============== -->
+<section class="slide">
+    <div class="kicker">Slide 08 · Partition</div>
+    <h2>Partition = a parallel lane</h2>
+    <p class="lede" style="margin-bottom:18px;">A topic is split into N partitions. Each partition is ordered. Partitions run in parallel.</p>
+    <div class="diagram-box">
+        <pre class="mermaid">
+flowchart LR
+    P["Producer"] --> T{Topic: orders}
+    T --> P0["Partition 0<br/>m1 → m4 → m7 → …"]
+    T --> P1["Partition 1<br/>m2 → m5 → m8 → …"]
+    T --> P2["Partition 2<br/>m3 → m6 → m9 → …"]
+    style P fill:#1c2229,stroke:#3fb950,color:#e6edf3
+    style T fill:#1c2229,stroke:#58a6ff,color:#e6edf3
+    style P0 fill:#1c2229,stroke:#d2a8ff,color:#e6edf3
+    style P1 fill:#1c2229,stroke:#d2a8ff,color:#e6edf3
+    style P2 fill:#1c2229,stroke:#d2a8ff,color:#e6edf3
+        </pre>
+    </div>
+</section>
+
+<!-- ============== 9 · KEY → PARTITION ============== -->
+<section class="slide">
+    <div class="kicker">Slide 09 · Ordering guarantee</div>
+    <h2>Same key → same partition</h2>
+    <p class="lede">If you give a message a <b>key</b>, Kafka hashes it and always sends it to the same partition.</p>
+    <p class="lede" style="margin-top:24px;">All messages for <code>vehicleId=V-007</code> arrive in order, on one partition, processed by one consumer. Different vehicles run in parallel.</p>
+</section>
+
+<!-- ============== 10 · PRODUCER ============== -->
+<section class="slide">
+    <div class="kicker">Slide 10 · Producer</div>
+    <h2>Producer = the writer</h2>
+    <ul>
+        <li>Picks a <b>topic</b> and (optionally) a <b>key</b></li>
+        <li>The library handles batching, retries, compression, partitioning</li>
+        <li>Returns a <code>Future&lt;RecordMetadata&gt;</code> — you can fire-and-forget or wait for ack</li>
+        <li>Three ack modes: <code>0</code> (none), <code>1</code> (leader), <code>all</code> (all replicas)</li>
+    </ul>
+</section>
+
+<!-- ============== 11 · PRODUCER CODE ============== -->
+<section class="slide">
+    <div class="kicker">Slide 11 · Hello world · Producer</div>
+    <h2>In Java</h2>
+<pre>Properties props = new Properties();
+props.put("bootstrap.servers", "localhost:9092");
+props.put("key.serializer",   StringSerializer.class.getName());
+props.put("value.serializer", StringSerializer.class.getName());
+
+try (var producer = new KafkaProducer&lt;String,String&gt;(props)) {
+    producer.send(new ProducerRecord&lt;&gt;(
+        "vehicle.telemetry",   // topic
+        "V-007",               // key  → same partition
+        "{\"speed\":52,...}"   // value
+    ));
+}</pre>
+</section>
+
+<!-- ============== 12 · CONSUMER ============== -->
+<section class="slide">
+    <div class="kicker">Slide 12 · Consumer</div>
+    <h2>Consumer = the reader</h2>
+    <ul>
+        <li>Subscribes to one or more <b>topics</b></li>
+        <li>Tracks where it left off via <b>offset</b> (a per-partition cursor)</li>
+        <li>Crash → restart from last committed offset</li>
+        <li>Replay → reset offset to 0; time-travel → seek by timestamp</li>
+    </ul>
+</section>
+
+<!-- ============== 13 · CONSUMER CODE ============== -->
+<section class="slide">
+    <div class="kicker">Slide 13 · Hello world · Consumer</div>
+    <h2>In Java</h2>
+<pre>Properties props = new Properties();
+props.put("bootstrap.servers", "localhost:9092");
+props.put("group.id",          "telemetry-processor");
+props.put("key.deserializer",   StringDeserializer.class.getName());
+props.put("value.deserializer", StringDeserializer.class.getName());
+
+try (var c = new KafkaConsumer&lt;String,String&gt;(props)) {
+    c.subscribe(List.of("vehicle.telemetry"));
+    while (true) {
+        for (var rec : c.poll(Duration.ofMillis(500))) {
+            process(rec.key(), rec.value());
+        }
+    }
+}</pre>
+</section>
+
+<!-- ============== 14 · BROKER ============== -->
+<section class="slide">
+    <div class="kicker">Slide 14 · Broker</div>
+    <h2>Broker = a Kafka server</h2>
+    <ul>
+        <li>Stores partition data on disk (log segments)</li>
+        <li>Multiple brokers form a <b>cluster</b></li>
+        <li>Each partition has a <b>leader</b> + N <b>followers</b> on different brokers</li>
+        <li>Replication factor 3 = data survives 2 simultaneous broker failures</li>
+    </ul>
+</section>
+
+<!-- ============== 15 · CONSUMER GROUPS ============== -->
+<section class="slide">
+    <div class="kicker">Slide 15 · The scaling trick</div>
+    <h2>Consumer groups</h2>
+    <p class="lede" style="margin-bottom:14px;">Multiple consumers share work. Kafka assigns each partition to <i>one</i> consumer in the group.</p>
+    <div class="diagram-box">
+        <pre class="mermaid">
+flowchart LR
+    T["Topic: orders<br/>3 partitions"] --> C1["Consumer A<br/>(group: x)"]
+    T --> C2["Consumer B<br/>(group: x)"]
+    T --> C3["Consumer C<br/>(group: x)"]
+    style T fill:#1c2229,stroke:#58a6ff,color:#e6edf3
+    style C1 fill:#1c2229,stroke:#ffa657,color:#e6edf3
+    style C2 fill:#1c2229,stroke:#ffa657,color:#e6edf3
+    style C3 fill:#1c2229,stroke:#ffa657,color:#e6edf3
+        </pre>
+    </div>
+    <p style="margin-top:12px;">Add more consumers up to partition count → linear scaling. Beyond that, idle.</p>
+</section>
+
+<!-- ============== 16 · DELIVERY SEMANTICS ============== -->
+<section class="slide">
+    <div class="kicker">Slide 16 · Three flavors</div>
+    <h2>Delivery semantics</h2>
+    <table class="compare">
+        <thead><tr><th>Mode</th><th>Speed</th><th>Risk</th><th>When to use</th></tr></thead>
+        <tbody>
+            <tr><td>At-most-once</td><td>Fast</td><td>May lose data</td><td>Click metrics, logs</td></tr>
+            <tr><td>At-least-once</td><td>Default</td><td>May duplicate</td><td>Most things — make consumer idempotent</td></tr>
+            <tr><td>Exactly-once</td><td>Slower</td><td>None</td><td>Payments, financial events</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<!-- ============== 17 · KRAFT ============== -->
+<section class="slide">
+    <div class="kicker">Slide 17 · Modern Kafka</div>
+    <h2>Goodbye ZooKeeper</h2>
+    <ul>
+        <li>For 12 years, Kafka used <b>ZooKeeper</b> for cluster metadata</li>
+        <li>Operational pain: two systems to run, monitor, secure</li>
+        <li><b>KRaft mode</b> (since 2.8, default in 3.5+): Kafka manages its own metadata using a Raft consensus log</li>
+        <li>Result: simpler ops, faster failover, fewer moving parts</li>
+    </ul>
+</section>
+
+<!-- ============== 18 · WHEN TO USE ============== -->
+<section class="slide">
+    <div class="kicker">Slide 18 · Right tool, right job</div>
+    <h2>When to reach for Kafka</h2>
+    <div class="two-col">
+        <div class="col good">
+            <div class="label">✓ Use it for</div>
+            <ul class="checks" style="font-size: clamp(14px, 1.5vw, 20px);">
+                <li>Event streaming (millions/day)</li>
+                <li>Log aggregation</li>
+                <li>Change Data Capture (CDC)</li>
+                <li>Microservice glue / domain events</li>
+                <li>Real-time analytics &amp; ML pipelines</li>
+            </ul>
+        </div>
+        <div class="col bad">
+            <div class="label">✗ Skip it for</div>
+            <ul class="crosses" style="font-size: clamp(14px, 1.5vw, 20px);">
+                <li>100 messages/day → use a queue (RabbitMQ, SQS)</li>
+                <li>Request/response → use HTTP / gRPC</li>
+                <li>Complex routing per message → use RabbitMQ</li>
+                <li>You don't need replay → cheaper alternatives exist</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- ============== 19 · ECOSYSTEM ============== -->
+<section class="slide">
+    <div class="kicker">Slide 19 · The neighborhood</div>
+    <h2>Kafka is more than the broker</h2>
+    <table class="compare">
+        <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+        <tbody>
+            <tr><td>Kafka Connect</td><td>Plug-and-play source/sink integrations (DBs, S3, Elasticsearch)</td></tr>
+            <tr><td>Kafka Streams</td><td>Java library for stream processing (joins, aggregations)</td></tr>
+            <tr><td>Schema Registry</td><td>Avro / Protobuf / JSON schemas — enforce evolution</td></tr>
+            <tr><td>ksqlDB</td><td>SQL-like queries over streams</td></tr>
+            <tr><td>MirrorMaker 2</td><td>Cross-cluster / cross-region replication</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<!-- ============== 20 · NUMBERS ============== -->
+<section class="slide">
+    <div class="kicker">Slide 20 · Real-world scale</div>
+    <h2>How big can it go?</h2>
+    <div class="stats">
+        <div class="stat"><div class="v">7 trillion</div><div class="l">messages / day @ LinkedIn</div></div>
+        <div class="stat"><div class="v">2+ million</div><div class="l">writes / sec / broker</div></div>
+        <div class="stat"><div class="v">5–10 ms</div><div class="l">end-to-end latency</div></div>
+        <div class="stat"><div class="v">PB / day</div><div class="l">throughput at scale</div></div>
+    </div>
+    <p class="lede" style="margin-top:30px;">Most teams will never hit even 1% of these numbers. That's fine — Kafka is comfortable at small scale too.</p>
+</section>
+
+<!-- ============== 21 · PITFALLS ============== -->
+<section class="slide">
+    <div class="kicker">Slide 21 · Where teams stumble</div>
+    <h2>Common pitfalls</h2>
+    <ul>
+        <li><b>Hot partitions</b> — bad key choice → one partition does all the work</li>
+        <li><b>Consumer lag</b> — slow processing → backlog grows → alerts firing</li>
+        <li><b>Rebalancing storms</b> — flaky consumers churning the group</li>
+        <li><b>Schema breakage</b> — producer changes payload, consumers crash → use a schema registry</li>
+        <li><b>Forgotten retention</b> — disk fills up → broker dies</li>
+    </ul>
+</section>
+
+<!-- ============== 22 · RECAP ============== -->
+<section class="slide">
+    <div class="kicker">Slide 22 · The whole thing in three words</div>
+    <h2>Recap</h2>
+    <div class="pills" style="margin-top: 30px;">
+        <span class="pill blue" style="font-size: clamp(20px, 2.6vw, 32px);">Topic</span>
+        <span class="pill purple" style="font-size: clamp(20px, 2.6vw, 32px);">Partition</span>
+        <span class="pill orange" style="font-size: clamp(20px, 2.6vw, 32px);">Offset</span>
+    </div>
+    <p class="lede" style="margin-top: 36px;">Producers append. Consumers track offsets. Brokers replicate. Everything else is plumbing.</p>
+    <p class="lede" style="margin-top: 16px; color: var(--accent-2);">Durable. Replayable. Decoupled. Linearly scalable.</p>
+</section>
+
+<!-- ============== 23 · Q&A ============== -->
+<section class="slide title">
+    <div class="kicker">end · شكراً</div>
+    <h1>Questions?</h1>
+    <p class="sub">Thank you · شكراً لاستماعكم</p>
+    <div class="meta" style="bottom: 8vh;">Press <kbd style="background:#161b22;border:1px solid #30363d;padding:2px 8px;border-radius:4px;">P</kbd> to print as PDF</div>
+</section>
+
+</div>
+
+<script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({
+        startOnLoad: true,
+        theme: "dark",
+        themeVariables: {
+            background: "#161b22",
+            primaryColor: "#1c2229",
+            primaryTextColor: "#e6edf3",
+            primaryBorderColor: "#30363d",
+            lineColor: "#58a6ff",
+            secondaryColor: "#21262d",
+            tertiaryColor: "#161b22",
+            edgeLabelBackground: "#161b22",
+            fontFamily: "-apple-system, Segoe UI, Roboto, sans-serif",
+            fontSize: "16px"
+        },
+        flowchart: { curve: "basis", padding: 20, nodeSpacing: 50, rankSpacing: 60, useMaxWidth: true, htmlLabels: true }
+    });
+</script>
+
+<script>
+    const slides = document.querySelectorAll('.slide');
+    const total = slides.length;
+    let idx = 0;
+    const counter = document.getElementById('counter');
+    const progress = document.getElementById('progress');
+
+    function show(i) {
+        idx = Math.max(0, Math.min(total - 1, i));
+        slides.forEach((s, n) => s.classList.toggle('active', n === idx));
+        counter.textContent = `${idx + 1} / ${total}`;
+        progress.style.width = `${((idx + 1) / total) * 100}%`;
+        location.hash = `s${idx + 1}`;
+    }
+    function next() { show(idx + 1); }
+    function prev() { show(idx - 1); }
+    window.next = next; window.prev = prev;
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ')      { e.preventDefault(); next(); }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp')                      { e.preventDefault(); prev(); }
+        else if (e.key === 'Home')                                                  { e.preventDefault(); show(0); }
+        else if (e.key === 'End')                                                   { e.preventDefault(); show(total - 1); }
+        else if (e.key === 'f' || e.key === 'F') {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+            else document.exitFullscreen();
+        }
+        else if (e.key === 'p' || e.key === 'P') { window.print(); }
+    });
+
+    // Hash-based deep linking
+    const m = location.hash.match(/^#s(\d+)$/);
+    if (m) show(parseInt(m[1], 10) - 1);
+    else show(0);
+
+    // Touch swipe
+    let touchStartX = 0;
+    document.addEventListener('touchstart', e => touchStartX = e.touches[0].clientX);
+    document.addEventListener('touchend', e => {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 50) (dx < 0 ? next() : prev());
+    });
+</script>
+
+</body>
+</html>
